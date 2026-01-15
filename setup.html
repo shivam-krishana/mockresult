@@ -7,7 +7,7 @@
     <style>
         body {
             font-family: Arial, sans-serif;
-            max-width: 600px;
+            max-width: 700px;
             margin: 50px auto;
             padding: 20px;
             text-align: center;
@@ -29,6 +29,7 @@
             margin-top: 20px;
             padding: 15px;
             border-radius: 6px;
+            text-align: left;
         }
         .success {
             background: #d4edda;
@@ -38,196 +39,79 @@
             background: #fff3cd;
             color: #856404;
         }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #0c5460;
+            text-align: left;
+        }
     </style>
 </head>
 <body>
     <h1>UPSC Mock Results - Setup</h1>
-    <p>Click the button below to create sample exam data for testing.</p>
-    <p class="warning" style="padding: 10px; margin: 20px 0;">⚠️ This will clear all existing data!</p>
     
-    <button onclick="createSampleData()">Create Sample Data</button>
-    <button onclick="clearData()">Clear All Data</button>
+    <div class="info">
+        <h3>⚠️ IMPORTANT: New Sequential Workflow</h3>
+        <p><strong>Admin workflow has changed completely!</strong></p>
+        <p>Admins now add data stage by stage:</p>
+        <ol>
+            <li><strong>Create Exam</strong> → Add Prelims data only</li>
+            <li><strong>Publish Prelims</strong> → Make visible to candidates</li>
+            <li><strong>Add Mains</strong> → Only after Prelims published (if qualified)</li>
+            <li><strong>Publish Mains</strong> → Make visible to candidates</li>
+            <li><strong>Add Interview</strong> → Only after Mains published (if qualified)</li>
+            <li><strong>Publish Final</strong> → Make visible to candidates</li>
+        </ol>
+        <p><strong>Clear all old data before proceeding!</strong></p>
+    </div>
+    
+    <button onclick="clearData()">⚠️ Clear All Old Data</button>
     <button onclick="window.location.href='index.html'">Go to Login</button>
     
     <div id="message"></div>
     
     <script src="storage.js"></script>
     <script>
-        function createSampleData() {
-            // Clear existing data first
-            Storage.clearAll();
-            
-            const exams = [
-                {
-                    id: '1',
-                    name: 'Mock Cycle 1 - High Scorer',
-                    prelims: {
-                        paper1: {
-                            name: 'General Studies (CSAT 1)',
-                            score: 125,
-                            total: 200,
-                            qualifying: 82
-                        },
-                        paper2: {
-                            name: 'Aptitude (CSAT 2)',
-                            score: 105,
-                            total: 200,
-                            qualifying: 66  // 33% of 200
-                        }
-                    },
-                    mains: {
-                        papers: [
-                            // Qualifying Papers (NOT counted)
-                            { name: 'Paper A - Indian Language (Qualifying)', score: 190, total: 300, qualifying: 75, isQualifying: true },
-                            { name: 'Paper B - English (Qualifying)', score: 185, total: 300, qualifying: 75, isQualifying: true },
-                            // Merit Papers (COUNTED)
-                            { name: 'Paper I - Essay', score: 140, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper II - GS I (History, Society, Geography)', score: 165, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper III - GS II (Polity, Governance, IR)', score: 170, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper IV - GS III (Economy, Science, Security)', score: 155, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper V - GS IV (Ethics, Integrity, Aptitude)', score: 160, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper VI - Philosophy Paper I', score: 145, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper VII - Philosophy Paper II', score: 150, total: 250, qualifying: 0, isQualifying: false }
-                        ]
-                    },
-                    interview: {
-                        score: 180,
-                        total: 275
-                    },
-                    published: {
-                        prelims: true,
-                        mains: true,
-                        final: true
-                    },
-                    createdAt: new Date('2024-01-15').toISOString()
-                },
-                {
-                    id: '2',
-                    name: 'Mock Cycle 2 - Failed Qualifying Paper',
-                    prelims: {
-                        paper1: {
-                            name: 'General Studies (CSAT 1)',
-                            score: 110,
-                            total: 200,
-                            qualifying: 82
-                        },
-                        paper2: {
-                            name: 'Aptitude (CSAT 2)',
-                            score: 95,
-                            total: 200,
-                            qualifying: 66
-                        }
-                    },
-                    mains: {
-                        papers: [
-                            // Qualifying Papers - One failed (< 25%)
-                            { name: 'Paper A - Indian Language (Qualifying)', score: 65, total: 300, qualifying: 75, isQualifying: true },
-                            { name: 'Paper B - English (Qualifying)', score: 180, total: 300, qualifying: 75, isQualifying: true },
-                            // Merit Papers
-                            { name: 'Paper I - Essay', score: 115, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper II - GS I (History, Society, Geography)', score: 125, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper III - GS II (Polity, Governance, IR)', score: 130, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper IV - GS III (Economy, Science, Security)', score: 120, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper V - GS IV (Ethics, Integrity, Aptitude)', score: 135, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper VI - Philosophy Paper I', score: 110, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper VII - Philosophy Paper II', score: 115, total: 250, qualifying: 0, isQualifying: false }
-                        ]
-                    },
-                    interview: {
-                        score: 140,
-                        total: 275
-                    },
-                    published: {
-                        prelims: true,
-                        mains: true,
-                        final: true
-                    },
-                    createdAt: new Date('2024-02-15').toISOString()
-                },
-                {
-                    id: '3',
-                    name: 'Mock Cycle 3 - All Passed',
-                    prelims: {
-                        paper1: {
-                            name: 'General Studies (CSAT 1)',
-                            score: 128,
-                            total: 200,
-                            qualifying: 82
-                        },
-                        paper2: {
-                            name: 'Aptitude (CSAT 2)',
-                            score: 102,
-                            total: 200,
-                            qualifying: 66
-                        }
-                    },
-                    mains: {
-                        papers: [
-                            // Qualifying Papers - Both passed
-                            { name: 'Paper A - Indian Language (Qualifying)', score: 180, total: 300, qualifying: 75, isQualifying: true },
-                            { name: 'Paper B - English (Qualifying)', score: 175, total: 300, qualifying: 75, isQualifying: true },
-                            // Merit Papers
-                            { name: 'Paper I - Essay', score: 120, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper II - GS I (History, Society, Geography)', score: 130, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper III - GS II (Polity, Governance, IR)', score: 125, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper IV - GS III (Economy, Science, Security)', score: 115, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper V - GS IV (Ethics, Integrity, Aptitude)', score: 120, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper VI - Philosophy Paper I', score: 110, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper VII - Philosophy Paper II', score: 115, total: 250, qualifying: 0, isQualifying: false }
-                        ]
-                    },
-                    interview: {
-                        score: 130,
-                        total: 275
-                    },
-                    published: {
-                        prelims: true,
-                        mains: true,
-                        final: true
-                    },
-                    createdAt: new Date('2024-03-15').toISOString()
-                }
-            ];
-            
-            // Add prelims reference to mains
-            exams.forEach(exam => {
-                exam.mains.prelims = exam.prelims;
-            });
-            
-            localStorage.setItem('upsc_exams', JSON.stringify(exams));
-            
-            const messageDiv = document.getElementById('message');
-            messageDiv.className = 'message success';
-            messageDiv.innerHTML = `
-                <strong>✓ Sample data created successfully!</strong><br><br>
-                3 mock exams have been added:<br><br>
-                <strong>1. Mock Cycle 1:</strong> High Scorer<br>
-                - Merit Papers: 1285/1750<br>
-                - Interview: 180/275<br>
-                - Total: 1465/2025 ✓<br><br>
-                <strong>2. Mock Cycle 2:</strong> Failed Qualifying Paper<br>
-                - Indian Language: 65/300 (Need 75) ✗<br>
-                - DISQUALIFIED<br><br>
-                <strong>3. Mock Cycle 3:</strong> All Passed<br>
-                - Merit Papers: 835/1750<br>
-                - Interview: 130/275<br>
-                - Total: 965/2025 ✓<br><br>
-                <strong>Login Credentials:</strong><br>
-                Roll Number: 2026UPSC011<br>
-                Password: 9469151600<br><br>
-                <strong>Note:</strong> CSAT 2 qualifying = 33% (66/200)<br>
-                Mains qualifying papers = 25% (75/300)
-            `;
-        }
+        // Note: No auto-create sample data anymore
+        // Admin must create exams through the new sequential workflow
         
         function clearData() {
-            if (confirm('Are you sure you want to clear all data?')) {
+            if (confirm('This will delete ALL exam data. The admin will need to create new exams using the sequential workflow. Continue?')) {
                 Storage.clearAll();
                 const messageDiv = document.getElementById('message');
                 messageDiv.className = 'message success';
-                messageDiv.textContent = '✓ All data cleared successfully!';
+                messageDiv.innerHTML = `
+                    <strong>✓ All data cleared successfully!</strong><br><br>
+                    <strong>Next Steps:</strong><br>
+                    1. Login as Admin (admin / 9469151600)<br>
+                    2. Create a new exam with Prelims data<br>
+                    3. Publish Prelims result<br>
+                    4. Add Mains data (button will appear)<br>
+                    5. Publish Mains result<br>
+                    6. Add Interview data (button will appear)<br>
+                    7. Publish Final result<br><br>
+                    <strong>Login Credentials:</strong><br>
+                    <strong>Candidate:</strong> Roll Number: 2026UPSC011, Password: 9469151600<br>
+                    <strong>Admin:</strong> Username: admin, Password: 9469151600
+                `;
             }
         }
+        
+        // Show initial message
+        window.addEventListener('DOMContentLoaded', function() {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = 'message warning';
+            messageDiv.innerHTML = `
+                <strong>📢 System Update Notice</strong><br><br>
+                The admin workflow has been completely redesigned to match the actual UPSC process.<br><br>
+                <strong>OLD WAY:</strong> Enter all data at once (Prelims + Mains + Interview)<br>
+                <strong>NEW WAY:</strong> Enter data stage by stage, publish after each stage<br><br>
+                This ensures proper sequential workflow and prevents data entry errors.<br><br>
+                <strong>You MUST clear old data to use the new system!</strong>
+            `;
+        });
     </script>
 </body>
 </html>
