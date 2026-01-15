@@ -1,4 +1,33 @@
 // Authentication logic
+const Auth = {
+    setUser(user) {
+        localStorage.setItem('upscUser', JSON.stringify(user));
+    },
+    
+    getUser() {
+        const userStr = localStorage.getItem('upscUser');
+        return userStr ? JSON.parse(userStr) : null;
+    },
+    
+    isLoggedIn() {
+        return this.getUser() !== null;
+    },
+    
+    isAdmin() {
+        const user = this.getUser();
+        return user && user.role === 'admin';
+    },
+    
+    isCandidate() {
+        const user = this.getUser();
+        return user && user.role === 'candidate';
+    },
+    
+    logout() {
+        localStorage.removeItem('upscUser');
+    }
+};
+
 document.addEventListener('DOMContentLoaded', function() {
     // Check if already logged in
     if (Auth.isLoggedIn()) {
