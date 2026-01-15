@@ -311,7 +311,12 @@ document.addEventListener('DOMContentLoaded', async function() {
                         },
                         scales: {
                             y: {
-                                beginAtZero: true
+                                beginAtZero: true,
+                                max: 2025,
+                                title: {
+                                    display: true,
+                                    text: 'Marks (out of 2025)'
+                                }
                             }
                         }
                     }
