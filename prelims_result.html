@@ -67,76 +67,120 @@
     <script src="storage.js"></script>
     <script src="auth.js"></script>
     <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const examId = urlParams.get('exam');
-        const user = Auth.getUser();
-        
-        if (!user || !examId) {
-            window.location.href = 'index.html';
-        }
-        
-        const exams = Storage.getAllExams();
-        const exam = exams.find(e => e.id === examId);
-        
-        if (!exam) {
-            alert('Exam not found');
-            window.location.href = 'candidate.html';
-        }
-        
-        // Populate data
-        document.getElementById('examName').textContent = exam.name;
-        document.getElementById('rollNumber').textContent = user.rollNumber;
-        document.getElementById('candidateName').textContent = user.name;
-        
-        // Populate table
-        const tbody = document.getElementById('prelimsTableBody');
-        const papers = [
-            {
-                name: exam.prelims.paper1.name,
-                obtained: exam.prelims.paper1.score,
-                maximum: exam.prelims.paper1.total,
-                qualifying: exam.prelims.paper1.qualifying,
-                passed: exam.prelims.paper1.score >= exam.prelims.paper1.qualifying
-            },
-            {
-                name: exam.prelims.paper2.name,
-                obtained: exam.prelims.paper2.score,
-                maximum: exam.prelims.paper2.total,
-                qualifying: exam.prelims.paper2.qualifying,
-                passed: exam.prelims.paper2.score >= exam.prelims.paper2.qualifying
-            }
-        ];
-        
-        let totalObtained = 0;
-        let totalMaximum = 0;
-        
-        papers.forEach(paper => {
-            totalObtained += paper.obtained;
-            totalMaximum += paper.maximum;
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const examId = urlParams.get('exam');
+            const user = Auth.getUser();
             
-            const row = document.createElement('tr');
-            row.innerHTML = `
-                <td>${paper.name}</td>
-                <td>${paper.obtained}</td>
-                <td>${paper.maximum}</td>
-                <td>${paper.qualifying}</td>
-                <td class="${paper.passed ? 'pass' : 'fail'}">${paper.passed ? 'QUALIFIED' : 'NOT QUALIFIED'}</td>
+            console.log('Exam ID from URL:', examId);
+            console.log('Current User:', user);
+            
+            if (!user) {
+                console.error('No user logged in');
+                alert('Please login first');
+                window.location.href = 'index.html';
+                throw new Error('No user');
+            }
+            
+            if (!examId) {
+                console.error('No exam ID in URL');
+                alert('No exam specified');
+                window.location.href = 'candidate.html';
+                throw new Error('No exam ID');
+            }
+            
+            const exams = Storage.getAllExams();
+            console.log('All exams:', exams);
+            
+            const exam = exams.find(e => e.id === examId);
+            console.log('Found exam:', exam);
+            
+            if (!exam) {
+                console.error('Exam not found with ID:', examId);
+                alert('Exam not found. Returning to dashboard.');
+                window.location.href = 'candidate.html';
+                throw new Error('Exam not found');
+            }
+            
+            if (!exam.prelims) {
+                console.error('No prelims data in exam:', exam);
+                alert('Prelims data not available for this exam.');
+                window.location.href = 'candidate.html';
+                throw new Error('No prelims data');
+            }
+            
+            console.log('Prelims data:', exam.prelims);
+            
+            // Populate data
+            document.getElementById('examName').textContent = exam.name;
+            document.getElementById('rollNumber').textContent = user.rollNumber || '2026UPSC011';
+            document.getElementById('candidateName').textContent = user.name || 'SHIVAM KRISHANA';
+            
+            // Populate table
+            const tbody = document.getElementById('prelimsTableBody');
+            const papers = [
+                {
+                    name: exam.prelims.paper1.name,
+                    obtained: exam.prelims.paper1.score,
+                    maximum: exam.prelims.paper1.total,
+                    qualifying: exam.prelims.paper1.qualifying,
+                    passed: exam.prelims.paper1.score >= exam.prelims.paper1.qualifying
+                },
+                {
+                    name: exam.prelims.paper2.name,
+                    obtained: exam.prelims.paper2.score,
+                    maximum: exam.prelims.paper2.total,
+                    qualifying: exam.prelims.paper2.qualifying,
+                    passed: exam.prelims.paper2.score >= exam.prelims.paper2.qualifying
+                }
+            ];
+            
+            let totalObtained = 0;
+            let totalMaximum = 0;
+            
+            papers.forEach(paper => {
+                totalObtained += paper.obtained;
+                totalMaximum += paper.maximum;
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${paper.name}</td>
+                    <td>${paper.obtained}</td>
+                    <td>${paper.maximum}</td>
+                    <td>${paper.qualifying}</td>
+                    <td class="${paper.passed ? 'pass' : 'fail'}">${paper.passed ? 'QUALIFIED' : 'NOT QUALIFIED'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            document.getElementById('totalObtained').textContent = totalObtained;
+            document.getElementById('totalMaximum').textContent = totalMaximum;
+            
+            // Final status
+            const allPassed = papers.every(p => p.passed);
+            const statusDiv = document.getElementById('finalStatus');
+            statusDiv.className = 'final-status ' + (allPassed ? 'qualified' : 'not-qualified');
+            statusDiv.innerHTML = `
+                <h2>${allPassed ? 'QUALIFIED FOR MAINS EXAMINATION' : 'NOT QUALIFIED'}</h2>
+                ${allPassed ? '<p>You have successfully qualified for the Civil Services (Main) Examination.</p>' : 
+                             '<p>Better luck next time.</p>'}
             `;
-            tbody.appendChild(row);
-        });
-        
-        document.getElementById('totalObtained').textContent = totalObtained;
-        document.getElementById('totalMaximum').textContent = totalMaximum;
-        
-        // Final status
-        const allPassed = papers.every(p => p.passed);
-        const statusDiv = document.getElementById('finalStatus');
-        statusDiv.className = 'final-status ' + (allPassed ? 'qualified' : 'not-qualified');
-        statusDiv.innerHTML = `
-            <h2>${allPassed ? 'QUALIFIED FOR MAINS EXAMINATION' : 'NOT QUALIFIED'}</h2>
-            ${allPassed ? '<p>You have successfully qualified for the Civil Services (Main) Examination.</p>' : 
-                         '<p>Better luck next time.</p>'}
-        `;
+            
+            console.log('Page loaded successfully');
+            
+        } catch (error) {
+            console.error('Error loading prelims result:', error);
+            document.body.innerHTML = `
+                <div style="padding: 50px; text-align: center;">
+                    <h1>Error Loading Result</h1>
+                    <p style="color: red;">${error.message}</p>
+                    <p>Check browser console (F12) for details.</p>
+                    <button onclick="window.location.href='candidate.html'" style="padding: 10px 20px; margin-top: 20px;">
+                        Back to Dashboard
+                    </button>
+                </div>
+            `;
+        }
         
         function goBack() {
             window.location.href = 'candidate.html';
