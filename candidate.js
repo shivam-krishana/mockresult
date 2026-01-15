@@ -221,7 +221,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                         scales: {
                             y: {
                                 beginAtZero: true,
-                                max: 100
+                                max: 200,
+                                title: {
+                                    display: true,
+                                    text: 'Marks (out of 200)'
+                                }
                             }
                         }
                     }
