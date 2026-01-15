@@ -7,7 +7,7 @@ let currentPage = 1;
 const itemsPerPage = 2;
 let allExams = [];
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
     // Check if user is admin
     if (!Auth.isLoggedIn() || !Auth.isAdmin()) {
         window.location.href = 'index.html';
@@ -15,123 +15,116 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     const prelimsForm = document.getElementById('prelimsForm');
-    const mainsForm = document.getElementById('mainsForm');
-    const interviewForm = document.getElementById('interviewForm');
     const examsList = document.getElementById('examsList');
     
     // Load and display all exams
-    loadExams();
+    await loadExams();
     
     // Handle Prelims form submission (Create New Exam)
-    prelimsForm.addEventListener('submit', function(e) {
+    prelimsForm.addEventListener('submit', async function(e) {
         e.preventDefault();
         
-        const examData = {
-            name: document.getElementById('examName').value.trim(),
-            stage: 'prelims', // Current stage of data entry
-            prelims: {
-                paper1: {
-                    name: 'General Studies (CSAT 1)',
-                    score: parseFloat(document.getElementById('prelims_p1_score').value),
-                    total: parseFloat(document.getElementById('prelims_p1_total').value),
-                    qualifying: parseFloat(document.getElementById('prelims_p1_qual').value)
-                },
-                paper2: {
-                    name: 'Aptitude (CSAT 2)',
-                    score: parseFloat(document.getElementById('prelims_p2_score').value),
-                    total: parseFloat(document.getElementById('prelims_p2_total').value),
-                    qualifying: parseFloat(document.getElementById('prelims_p2_qual').value)
-                }
+        const examName = document.getElementById('examName').value.trim();
+        
+        const prelimsData = {
+            csat1: {
+                score: parseFloat(document.getElementById('prelims_p1_score').value),
+                total: parseFloat(document.getElementById('prelims_p1_total').value)
             },
-            mains: null,  // Will be added later
-            interview: null  // Will be added later
+            csat2: {
+                score: parseFloat(document.getElementById('prelims_p2_score').value),
+                total: parseFloat(document.getElementById('prelims_p2_total').value),
+                qualifying: 33 // Fixed at 33%
+            }
         };
         
-        // Save exam
-        Storage.addExam(examData);
-        
-        // Reset form
-        prelimsForm.reset();
-        
-        // Reload exams list
-        loadExams();
-        
-        alert('Exam created with Prelims data! Publish Prelims result, then you can add Mains data.');
-    });
-    
-    // Handle Mains form submission
-    mainsForm.addEventListener('submit', function(e) {
-        e.preventDefault();
-        
-        const examId = document.getElementById('mainsExamId').value;
-        
-        // Collect mains data
-        const mainsPapers = [];
-        document.querySelectorAll('.mains-paper-item').forEach(paperDiv => {
-            const paperId = paperDiv.dataset.paperId;
-            const isQualCheckbox = document.getElementById(`mains_${paperId}_isqual`);
-            const isQualifying = isQualCheckbox.type === 'checkbox' ? isQualCheckbox.checked : isQualCheckbox.value === 'true';
+        try {
+            // Create exam in Firebase
+            await FirebaseStorage.createExam({ name: examName });
             
-            mainsPapers.push({
-                name: document.getElementById(`mains_${paperId}_name`).value,
-                score: parseFloat(document.getElementById(`mains_${paperId}_score`).value),
-                total: parseFloat(document.getElementById(`mains_${paperId}_total`).value),
-                qualifying: document.getElementById(`mains_${paperId}_qual`) ? 
-                           parseFloat(document.getElementById(`mains_${paperId}_qual`).value || 0) : 0,
-                isQualifying: isQualifying
-            });
-        });
-        
-        // Get exam
-        const exam = Storage.getAllExams().find(e => e.id === examId);
-        
-        // Update exam with mains data
-        exam.mains = {
-            papers: mainsPapers,
-            prelims: exam.prelims
-        };
-        exam.stage = 'mains';
-        
-        Storage.updateExam(examId, exam);
-        
-        closeMainsModal();
-        loadExams();
-        
-        alert('Mains data added! Publish Mains result, then you can add Interview data.');
+            // Get the newly created exam
+            const exams = await FirebaseStorage.getExams();
+            const newExam = exams[0]; // Most recent
+            
+            // Update with prelims data
+            await FirebaseStorage.updatePrelims(newExam.id, prelimsData);
+            
+            // Reset form
+            prelimsForm.reset();
+            
+            // Reload exams list
+            await loadExams();
+            
+            alert('Exam created with Prelims data! Publish Prelims result, then you can add Mains data.');
+        } catch (error) {
+            console.error('Error creating exam:', error);
+            alert('Error creating exam. Please try again.');
+        }
     });
     
-    // Handle Interview form submission
-    interviewForm.addEventListener('submit', function(e) {
-        e.preventDefault();
+    // Use event delegation - add listeners ONCE to parent element
+    examsList.addEventListener('click', async function(e) {
+        const target = e.target;
         
-        const examId = document.getElementById('interviewExamId').value;
+        // Handle publish/unpublish buttons
+        if (target.classList.contains('btn-publish')) {
+            const examId = target.dataset.examId;
+            const stage = target.dataset.stage;
+            
+            try {
+                if (stage === 'prelims') {
+                    await FirebaseStorage.publishPrelims(examId);
+                } else if (stage === 'mains') {
+                    await FirebaseStorage.publishMains(examId);
+                } else if (stage === 'final') {
+                    await FirebaseStorage.publishInterview(examId);
+                }
+                await loadExams();
+            } catch (error) {
+                console.error('Error publishing:', error);
+                alert('Error publishing. Please try again.');
+            }
+            return;
+        }
         
-        const interviewData = {
-            score: parseFloat(document.getElementById('interview_score').value),
-            total: parseFloat(document.getElementById('interview_total').value)
-        };
+        // Handle delete button
+        if (target.classList.contains('btn-delete')) {
+            const examId = target.dataset.examId;
+            if (confirm('Are you sure you want to delete this entire exam cycle?')) {
+                try {
+                    await FirebaseStorage.deleteExam(examId);
+                    await loadExams();
+                } catch (error) {
+                    console.error('Error deleting:', error);
+                    alert('Error deleting exam. Please try again.');
+                }
+            }
+            return;
+        }
         
-        // Get exam and update
-        const exam = Storage.getAllExams().find(e => e.id === examId);
-        exam.interview = interviewData;
-        exam.stage = 'complete';
+        // Handle Add Mains button
+        if (target.classList.contains('btn-add-mains')) {
+            const examId = target.dataset.examId;
+            openMainsModal(examId);
+            return;
+        }
         
-        Storage.updateExam(examId, exam);
-        
-        closeInterviewModal();
-        loadExams();
-        
-        alert('Interview data added! You can now publish the Final result.');
+        // Handle Add Interview button
+        if (target.classList.contains('btn-add-interview')) {
+            const examId = target.dataset.examId;
+            openInterviewModal(examId);
+            return;
+        }
     });
     
-    function loadExams() {
-        allExams = Storage.getAllExams();
-        
-        // Sort by creation date (newest first)
-        allExams.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        
-        // Render current page
-        renderCurrentPage();
+    async function loadExams() {
+        try {
+            allExams = await FirebaseStorage.getExams();
+            renderCurrentPage();
+        } catch (error) {
+            console.error('Error loading exams:', error);
+            examsList.innerHTML = '<div class="no-results"><p>Error loading exams. Please refresh the page.</p></div>';
+        }
     }
     
     function renderCurrentPage() {
@@ -185,56 +178,18 @@ document.addEventListener('DOMContentLoaded', function() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     
-    // Use event delegation - add listeners ONCE to parent element
-    examsList.addEventListener('click', function(e) {
-        const target = e.target;
-        
-        // Handle publish/unpublish buttons
-        if (target.classList.contains('btn-publish') || target.classList.contains('btn-unpublish')) {
-            const examId = target.dataset.examId;
-            const stage = target.dataset.stage;
-            Storage.togglePublish(examId, stage);
-            loadExams();
-            return;
-        }
-        
-        // Handle delete button
-        if (target.classList.contains('btn-delete')) {
-            const examId = target.dataset.examId;
-            if (confirm('Are you sure you want to delete this entire exam cycle?')) {
-                Storage.deleteExam(examId);
-                loadExams();
-            }
-            return;
-        }
-        
-        // Handle Add Mains button
-        if (target.classList.contains('btn-add-mains')) {
-            const examId = target.dataset.examId;
-            openMainsModal(examId);
-            return;
-        }
-        
-        // Handle Add Interview button
-        if (target.classList.contains('btn-add-interview')) {
-            const examId = target.dataset.examId;
-            openInterviewModal(examId);
-            return;
-        }
-    });
-    
     function createExamCard(exam) {
-        const hasPrelims = exam.prelims !== null;
-        const hasMains = exam.mains !== null;
-        const hasInterview = exam.interview !== null;
+        const hasPrelims = exam.prelims && exam.prelims.csat1;
+        const hasMains = exam.mains && exam.mains.papers;
+        const hasInterview = exam.interview && exam.interview.score !== undefined;
         
-        const prelimsPublished = exam.published && exam.published.prelims;
-        const mainsPublished = exam.published && exam.published.mains;
-        const finalPublished = exam.published && exam.published.final;
+        const prelimsPublished = exam.prelims && exam.prelims.published;
+        const mainsPublished = exam.mains && exam.mains.published;
+        const finalPublished = exam.interview && exam.interview.published;
         
-        const prelimsPassed = hasPrelims ? ResultCalculator.isPrelimsPassed(exam.prelims) : false;
-        const prelimsStatus = hasPrelims ? ResultCalculator.getPrelimsStatus(exam.prelims) : 'Not Added';
-        const prelimsTotal = hasPrelims ? ResultCalculator.getPrelimsTotal(exam.prelims) : 0;
+        const prelimsPassed = hasPrelims ? FirebaseStorage.isPrelimQualified(exam) : false;
+        const prelimsStatus = prelimsPassed ? 'Qualified for Mains' : 'Not Qualified';
+        const prelimsTotal = hasPrelims ? (exam.prelims.csat1.score + exam.prelims.csat2.score) : 0;
         
         let stageInfo = '<div class="stage-progress">';
         
@@ -243,12 +198,11 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="stage-box ${hasPrelims ? 'complete' : 'incomplete'}">
                 <h4>📝 Stage 1: Prelims</h4>
                 ${hasPrelims ? `
-                    <p>Total: ${prelimsTotal} / 400</p>
+                    <p>Total: ${prelimsTotal} / 200</p>
                     <p><strong>${prelimsStatus}</strong></p>
                     <div class="stage-actions">
                         ${prelimsPublished
-                            ? `<span class="badge badge-published">Published</span>
-                               <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="prelims">Unpublish</button>`
+                            ? `<span class="badge badge-published">Published</span>`
                             : `<span class="badge badge-unpublished">Not Published</span>
                                <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="prelims">Publish Prelims</button>`
                         }
@@ -260,9 +214,9 @@ document.addEventListener('DOMContentLoaded', function() {
         // Mains Stage
         if (prelimsPublished && prelimsPassed) {
             if (hasMains) {
-                const mainsStatus = ResultCalculator.getMainsStatus(exam.mains);
-                const mainsTotal = ResultCalculator.getMainsTotal(exam.mains);
-                const mainsPassed = ResultCalculator.isMainsPassed(exam.mains);
+                const mainsStatus = FirebaseStorage.isMainsQualified(exam) ? 'Qualified for Interview' : 'Not Qualified';
+                const mainsTotal = FirebaseStorage.getMainsMeritTotal(exam);
+                const mainsPassed = FirebaseStorage.isMainsQualified(exam);
                 
                 stageInfo += `
                     <div class="stage-box complete">
@@ -271,8 +225,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <p><strong>${mainsStatus}</strong></p>
                         <div class="stage-actions">
                             ${mainsPublished
-                                ? `<span class="badge badge-published">Published</span>
-                                   <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="mains">Unpublish</button>`
+                                ? `<span class="badge badge-published">Published</span>`
                                 : `<span class="badge badge-unpublished">Not Published</span>
                                    <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="mains">Publish Mains</button>`
                             }
@@ -299,21 +252,20 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Interview/Final Stage
         if (mainsPublished && prelimsPassed && hasMains) {
-            const mainsPassed = ResultCalculator.isMainsPassed(exam.mains);
+            const mainsPassed = FirebaseStorage.isMainsQualified(exam);
             
             if (mainsPassed) {
                 if (hasInterview) {
-                    const finalResult = ResultCalculator.getFinalResult(exam);
+                    const finalResult = FirebaseStorage.getFinalResult(exam);
                     
                     stageInfo += `
                         <div class="stage-box complete">
                             <h4>📝 Stage 3: Final (Interview)</h4>
-                            <p>Total: ${finalResult.total} / 2025</p>
-                            <p><strong>${finalResult.passed ? 'Qualified' : 'Not Qualified'}</strong></p>
+                            <p>Total: ${finalResult.grandTotal} / 2025</p>
+                            <p><strong>${finalResult.status}</strong></p>
                             <div class="stage-actions">
                                 ${finalPublished
-                                    ? `<span class="badge badge-published">Published</span>
-                                       <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="final">Unpublish</button>`
+                                    ? `<span class="badge badge-published">Published</span>`
                                     : `<span class="badge badge-unpublished">Not Published</span>
                                        <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="final">Publish Final</button>`
                                 }
@@ -360,78 +312,118 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-function openMainsModal(examId) {
-    const exam = Storage.getAllExams().find(e => e.id === examId);
+async function openMainsModal(examId) {
+    const exam = await FirebaseStorage.getExam(examId);
     
     document.getElementById('mainsExamName').textContent = exam.name;
     document.getElementById('mainsExamId').value = examId;
     
+    // Get mains form and add submit handler
+    const mainsForm = document.getElementById('mainsForm');
+    
+    // Remove any existing submit handlers
+    const newForm = mainsForm.cloneNode(true);
+    mainsForm.parentNode.replaceChild(newForm, mainsForm);
+    
+    // Add new submit handler
+    newForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const papers = exam.mains.papers.map((paper, index) => {
+            return {
+                ...paper,
+                score: parseFloat(document.getElementById(`mains_paper${index}_score`).value)
+            };
+        });
+        
+        try {
+            await FirebaseStorage.updateMains(examId, { papers });
+            closeMainsModal();
+            await document.dispatchEvent(new CustomEvent('reloadExams'));
+            alert('Mains data added! Publish Mains result, then you can add Interview data.');
+        } catch (error) {
+            console.error('Error updating mains:', error);
+            alert('Error updating mains. Please try again.');
+        }
+    });
+    
     // Clear and populate mains papers
     const mainsPapersDiv = document.getElementById('mainsPapers');
     mainsPapersDiv.innerHTML = '';
-    mainsPaperCount = 0;
     
-    // Add default 9 papers
-    addMainsPaper('Paper A - Indian Language (Qualifying)', 300, true, 75);
-    addMainsPaper('Paper B - English (Qualifying)', 300, true, 75);
-    addMainsPaper('Paper I - Essay', 250, false);
-    addMainsPaper('Paper II - GS I (History, Society, Geography)', 250, false);
-    addMainsPaper('Paper III - GS II (Polity, Governance, IR)', 250, false);
-    addMainsPaper('Paper IV - GS III (Economy, Science, Security)', 250, false);
-    addMainsPaper('Paper V - GS IV (Ethics, Integrity, Aptitude)', 250, false);
-    addMainsPaper('Paper VI - Philosophy Paper I', 250, false);
-    addMainsPaper('Paper VII - Philosophy Paper II', 250, false);
+    // Add all 9 papers
+    exam.mains.papers.forEach((paper, index) => {
+        const paperDiv = document.createElement('div');
+        paperDiv.className = 'paper-group mains-paper-item';
+        
+        paperDiv.innerHTML = `
+            <div class="paper-header">
+                <strong>${paper.name}</strong>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Score Obtained (out of ${paper.total})</label>
+                    <input type="number" id="mains_paper${index}_score" step="0.01" max="${paper.total}" required>
+                </div>
+            </div>
+        `;
+        
+        mainsPapersDiv.appendChild(paperDiv);
+    });
     
     document.getElementById('mainsModal').style.display = 'block';
 }
 
 function closeMainsModal() {
     document.getElementById('mainsModal').style.display = 'none';
-    document.getElementById('mainsForm').reset();
 }
 
-function openInterviewModal(examId) {
-    const exam = Storage.getAllExams().find(e => e.id === examId);
+async function openInterviewModal(examId) {
+    const exam = await FirebaseStorage.getExam(examId);
     
     document.getElementById('interviewExamName').textContent = exam.name;
     document.getElementById('interviewExamId').value = examId;
+    
+    // Get interview form and add submit handler
+    const interviewForm = document.getElementById('interviewForm');
+    
+    // Remove any existing submit handlers
+    const newForm = interviewForm.cloneNode(true);
+    interviewForm.parentNode.replaceChild(newForm, interviewForm);
+    
+    // Add new submit handler
+    newForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const score = parseFloat(document.getElementById('interview_score').value);
+        
+        try {
+            await FirebaseStorage.updateInterview(examId, { score });
+            closeInterviewModal();
+            await document.dispatchEvent(new CustomEvent('reloadExams'));
+            alert('Interview data added! You can now publish the Final result.');
+        } catch (error) {
+            console.error('Error updating interview:', error);
+            alert('Error updating interview. Please try again.');
+        }
+    });
     
     document.getElementById('interviewModal').style.display = 'block';
 }
 
 function closeInterviewModal() {
     document.getElementById('interviewModal').style.display = 'none';
-    document.getElementById('interviewForm').reset();
 }
 
-function addMainsPaper(defaultName = '', defaultTotal = 250, defaultQualifying = false, defaultQualValue = 0) {
-    mainsPaperCount++;
-    const paperId = `paper${mainsPaperCount}`;
-    const mainsPapersDiv = document.getElementById('mainsPapers');
-    
-    const paperDiv = document.createElement('div');
-    paperDiv.className = 'paper-group mains-paper-item';
-    paperDiv.dataset.paperId = paperId;
-    
-    paperDiv.innerHTML = `
-        <div class="paper-header">
-            <strong>${defaultName}</strong>
-        </div>
-        <input type="hidden" id="mains_${paperId}_name" value="${defaultName}">
-        <input type="hidden" id="mains_${paperId}_total" value="${defaultTotal}">
-        <input type="hidden" id="mains_${paperId}_isqual" value="${defaultQualifying}">
-        ${defaultQualifying ? `<input type="hidden" id="mains_${paperId}_qual" value="${defaultQualValue}">` : ''}
-        
-        <div class="form-row">
-            <div class="form-group">
-                <label>Score Obtained (out of ${defaultTotal})</label>
-                <input type="number" id="mains_${paperId}_score" step="0.01" max="${defaultTotal}" required>
-            </div>
-        </div>
-    `;
-    
-    mainsPapersDiv.appendChild(paperDiv);
-}
+// Listen for reload events
+document.addEventListener('reloadExams', async function() {
+    const exams = await FirebaseStorage.getExams();
+    allExams = exams;
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const pageExams = allExams.slice(startIndex, endIndex);
+    document.getElementById('examsList').innerHTML = pageExams.map(exam => createExamCard(exam)).join('');
+});
 
 // Close modals when clicking outside
 window.onclick = function(event) {
