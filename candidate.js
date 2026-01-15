@@ -14,6 +14,11 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('candidateName').textContent = `Roll: ${user.rollNumber}`;
     }
     
+    // Pagination state
+    let currentPage = 1;
+    const itemsPerPage = 2;
+    let publishedExams = [];
+    
     // Load published exams
     loadResults();
     
@@ -22,6 +27,67 @@ document.addEventListener('DOMContentLoaded', function() {
     
     function loadResults() {
         const allExams = Storage.getAllExams();
+        
+        // Filter only published exams
+        publishedExams = allExams.filter(exam => exam.published && exam.published.prelims);
+        
+        if (publishedExams.length === 0) {
+            resultsContainer.innerHTML = '<div class="no-results"><p>No results available yet.</p></div>';
+            document.getElementById('pagination').innerHTML = '';
+            return;
+        }
+        
+        // Sort by creation date (newest first)
+        publishedExams.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        
+        // Render current page
+        renderCurrentPage();
+    }
+    
+    function renderCurrentPage() {
+        // Calculate pagination
+        const totalPages = Math.ceil(publishedExams.length / itemsPerPage);
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        const pageExams = publishedExams.slice(startIndex, endIndex);
+        
+        // Render exams
+        resultsContainer.innerHTML = pageExams.map(exam => createResultCard(exam)).join('');
+        
+        // Render pagination
+        renderPagination(totalPages);
+    }
+    
+    function renderPagination(totalPages) {
+        const paginationDiv = document.getElementById('pagination');
+        
+        if (totalPages <= 1) {
+            paginationDiv.innerHTML = '';
+            return;
+        }
+        
+        paginationDiv.innerHTML = `
+            <button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>
+                ← Previous
+            </button>
+            <div class="page-info">
+                Page ${currentPage} of ${totalPages} (${publishedExams.length} total results)
+            </div>
+            <button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>
+                Next →
+            </button>
+        `;
+    }
+    
+    window.goToPage = function(page) {
+        const totalPages = Math.ceil(publishedExams.length / itemsPerPage);
+        if (page < 1 || page > totalPages) return;
+        currentPage = page;
+        renderCurrentPage();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    
+    function createResultCard(exam) {
         
         if (allExams.length === 0) {
             resultsContainer.innerHTML = '<div class="no-results"><p>No results available yet.</p></div>';
@@ -43,7 +109,7 @@ document.addEventListener('DOMContentLoaded', function() {
         resultsContainer.innerHTML = examsArray.map(exam => createExamResultCard(exam)).join('');
     }
     
-    function createExamResultCard(exam) {
+    function createResultCard(exam) {
         const published = exam.published || { prelims: false, mains: false, final: false };
         const prelimsPassed = ResultCalculator.isPrelimsPassed(exam.prelims);
         const prelimsStatus = ResultCalculator.getPrelimsStatus(exam.prelims);
