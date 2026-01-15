@@ -339,7 +339,7 @@ async function openMainsModal(examId) {
         try {
             await FirebaseStorage.updateMains(examId, { papers });
             closeMainsModal();
-            await document.dispatchEvent(new CustomEvent('reloadExams'));
+            await loadExams(); // Use loadExams() instead of custom event
             alert('Mains data added! Publish Mains result, then you can add Interview data.');
         } catch (error) {
             console.error('Error updating mains:', error);
@@ -400,7 +400,7 @@ async function openInterviewModal(examId) {
         try {
             await FirebaseStorage.updateInterview(examId, { score });
             closeInterviewModal();
-            await document.dispatchEvent(new CustomEvent('reloadExams'));
+            await loadExams(); // Use loadExams() instead of custom event
             alert('Interview data added! You can now publish the Final result.');
         } catch (error) {
             console.error('Error updating interview:', error);
@@ -414,16 +414,6 @@ async function openInterviewModal(examId) {
 function closeInterviewModal() {
     document.getElementById('interviewModal').style.display = 'none';
 }
-
-// Listen for reload events
-document.addEventListener('reloadExams', async function() {
-    const exams = await FirebaseStorage.getExams();
-    allExams = exams;
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    const pageExams = allExams.slice(startIndex, endIndex);
-    document.getElementById('examsList').innerHTML = pageExams.map(exam => createExamCard(exam)).join('');
-});
 
 // Close modals when clicking outside
 window.onclick = function(event) {

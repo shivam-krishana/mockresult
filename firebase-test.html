@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Connection Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔥 Firebase Connection Test</h1>
+    
+    <div class="test-box">
+        <h2>Status</h2>
+        <div id="status"></div>
+    </div>
+    
+    <div class="test-box">
+        <h2>Actions</h2>
+        <button onclick="testRead()">Test Read Access</button>
+        <button onclick="testWrite()">Test Write Access</button>
+        <button onclick="viewData()">View All Data</button>
+        <button onclick="clearConsole()">Clear Console</button>
+    </div>
+    
+    <div class="test-box">
+        <h2>Console Output</h2>
+        <pre id="output"></pre>
+    </div>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    
+    <script>
+        const output = document.getElementById('output');
+        const status = document.getElementById('status');
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            output.textContent += `[${timestamp}] ${message}\n`;
+            output.scrollTop = output.scrollHeight;
+            console.log(message);
+        }
+        
+        function setStatus(message, type) {
+            status.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+        function clearConsole() {
+            output.textContent = '';
+        }
+        
+        // Test Firebase initialization
+        window.addEventListener('load', function() {
+            if (typeof firebase !== 'undefined' && firebase.apps.length > 0) {
+                log('✅ Firebase initialized successfully');
+                setStatus('✅ Firebase is connected', 'success');
+            } else {
+                log('❌ Firebase not initialized');
+                setStatus('❌ Firebase not connected', 'error');
+            }
+        });
+        
+        async function testRead() {
+            log('Testing READ access to Firestore...');
+            try {
+                const db = firebase.firestore();
+                const snapshot = await db.collection('exams').limit(5).get();
+                log(`✅ READ SUCCESS: Found ${snapshot.size} exams`);
+                setStatus(`✅ Read access works! Found ${snapshot.size} exams`, 'success');
+                
+                snapshot.forEach(doc => {
+                    log(`  - ${doc.id}: ${doc.data().name || 'Unnamed'}`);
+                });
+            } catch (error) {
+                log(`❌ READ FAILED: ${error.message}`);
+                setStatus(`❌ Read access denied. Check security rules!`, 'error');
+                console.error(error);
+                
+                if (error.code === 'permission-denied') {
+                    log('');
+                    log('🔒 PERMISSION DENIED!');
+                    log('You need to set security rules in Firebase Console:');
+                    log('https://console.firebase.google.com/project/mocktest-82c53/firestore/rules');
+                    log('');
+                    log('Copy-paste these rules:');
+                    log('rules_version = \'2\';');
+                    log('service cloud.firestore {');
+                    log('  match /databases/{database}/documents {');
+                    log('    match /exams/{examId} {');
+                    log('      allow read, write: if true;');
+                    log('    }');
+                    log('  }');
+                    log('}');
+                }
+            }
+        }
+        
+        async function testWrite() {
+            log('Testing WRITE access to Firestore...');
+            try {
+                const db = firebase.firestore();
+                const testDoc = {
+                    name: 'Test Exam (DELETE ME)',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    test: true
+                };
+                
+                const docRef = await db.collection('exams').add(testDoc);
+                log(`✅ WRITE SUCCESS: Created test document ${docRef.id}`);
+                setStatus(`✅ Write access works!`, 'success');
+                
+                // Clean up test document
+                await docRef.delete();
+                log(`✅ Cleaned up test document`);
+            } catch (error) {
+                log(`❌ WRITE FAILED: ${error.message}`);
+                setStatus(`❌ Write access denied. Check security rules!`, 'error');
+                console.error(error);
+                
+                if (error.code === 'permission-denied') {
+                    log('');
+                    log('🔒 PERMISSION DENIED!');
+                    log('You need to set security rules in Firebase Console.');
+                    log('See instructions above in testRead()');
+                }
+            }
+        }
+        
+        async function viewData() {
+            log('Fetching all exam data...');
+            try {
+                const db = firebase.firestore();
+                const snapshot = await db.collection('exams').orderBy('createdAt', 'desc').get();
+                
+                if (snapshot.empty) {
+                    log('ℹ️ No exams found in database');
+                    setStatus('ℹ️ Database is empty', 'info');
+                    return;
+                }
+                
+                log(`Found ${snapshot.size} exam(s):`);
+                log('─'.repeat(60));
+                
+                snapshot.forEach((doc, index) => {
+                    const data = doc.data();
+                    log(`\n${index + 1}. ${data.name || 'Unnamed'}`);
+                    log(`   ID: ${doc.id}`);
+                    log(`   Prelims Published: ${data.prelims?.published || false}`);
+                    log(`   Mains Published: ${data.mains?.published || false}`);
+                    log(`   Interview Published: ${data.interview?.published || false}`);
+                });
+                
+                log('─'.repeat(60));
+                setStatus(`✅ Found ${snapshot.size} exam(s) in database`, 'success');
+            } catch (error) {
+                log(`❌ Error fetching data: ${error.message}`);
+                setStatus(`❌ Cannot fetch data. Check security rules!`, 'error');
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>
