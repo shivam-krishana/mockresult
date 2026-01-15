@@ -1,10 +1,8 @@
 // PDF Generator for UPSC Results
-// Generates PDFs directly without opening HTML pages
+// Uses jsPDF native drawing for 100% reliability
 
 const PDFGenerator = {
-    // Show loading modal
     showLoading(message) {
-        // Remove existing loader if any
         const existing = document.getElementById('pdf-loader');
         if (existing) existing.remove();
         
@@ -18,7 +16,6 @@ const PDFGenerator = {
                     </div>
                     <h3 style="margin: 0 0 10px 0; color: #333;">Generating PDF...</h3>
                     <p style="margin: 0; color: #666; font-size: 14px;">${message}</p>
-                    <p style="margin: 10px 0 0 0; color: #999; font-size: 12px;">Please wait, this may take a few seconds...</p>
                 </div>
             </div>
             <style>
@@ -31,411 +28,471 @@ const PDFGenerator = {
         document.body.appendChild(loader);
     },
     
-    // Hide loading modal
     hideLoading() {
         const loader = document.getElementById('pdf-loader');
-        if (loader) {
-            loader.remove();
-        }
+        if (loader) loader.remove();
     },
-    // Generate Prelims Result PDF
+    
+    // Generate Prelims PDF using jsPDF
     generatePrelimsPDF(exam, user) {
-        this.showLoading('Generating Prelims Result PDF');
+        this.showLoading('Creating Prelims Result PDF...');
         
-        // Wait a bit to ensure loading modal is visible
         setTimeout(() => {
             try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                let y = 20;
+                
+                // Header
+                doc.setFontSize(16);
+                doc.setFont(undefined, 'bold');
+                doc.text('UNION PUBLIC SERVICE COMMISSION', 105, y, { align: 'center' });
+                y += 8;
+                
+                doc.setFontSize(14);
+                doc.text('CIVIL SERVICES (PRELIMINARY) EXAMINATION', 105, y, { align: 'center' });
+                y += 8;
+                
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'normal');
+                doc.text(exam.name, 105, y, { align: 'center' });
+                y += 10;
+                
+                // Line
+                doc.setLineWidth(0.5);
+                doc.line(20, y, 190, y);
+                y += 10;
+                
+                // Candidate Info
+                doc.setFontSize(11);
+                doc.setFont(undefined, 'bold');
+                doc.text('Roll Number:', 20, y);
+                doc.setFont(undefined, 'normal');
+                doc.text(user.rollNumber || '2026UPSC011', 60, y);
+                y += 7;
+                
+                doc.setFont(undefined, 'bold');
+                doc.text('Name:', 20, y);
+                doc.setFont(undefined, 'normal');
+                doc.text(user.name || 'SHIVAM KRISHANA', 60, y);
+                y += 12;
+                
+                // Table Header
+                doc.setFillColor(240, 240, 240);
+                doc.rect(20, y, 170, 8, 'F');
+                doc.rect(20, y, 170, 8);
+                doc.setFont(undefined, 'bold');
+                doc.setFontSize(10);
+                doc.text('Paper', 25, y + 5);
+                doc.text('Obtained', 75, y + 5);
+                doc.text('Maximum', 105, y + 5);
+                doc.text('Qualifying', 135, y + 5);
+                doc.text('Status', 165, y + 5);
+                y += 8;
+                
+                // Paper 1
                 const paper1 = exam.prelims.paper1;
-                const paper2 = exam.prelims.paper2;
                 const paper1Passed = paper1.score >= paper1.qualifying;
+                
+                doc.setFont(undefined, 'normal');
+                doc.rect(20, y, 170, 8);
+                doc.text(paper1.name.substring(0, 15), 25, y + 5);
+                doc.text(String(paper1.score), 80, y + 5);
+                doc.text(String(paper1.total), 110, y + 5);
+                doc.text(String(paper1.qualifying), 140, y + 5);
+                doc.setTextColor(paper1Passed ? 0 : 255, paper1Passed ? 128 : 0, 0);
+                doc.setFont(undefined, 'bold');
+                doc.setFontSize(8);
+                doc.text(paper1Passed ? 'QUALIFIED' : 'NOT QUALIFIED', 165, y + 5);
+                doc.setFontSize(10);
+                y += 8;
+                
+                // Paper 2
+                const paper2 = exam.prelims.paper2;
                 const paper2Passed = paper2.score >= paper2.qualifying;
+                
+                doc.setTextColor(0, 0, 0);
+                doc.setFont(undefined, 'normal');
+                doc.rect(20, y, 170, 8);
+                doc.text(paper2.name.substring(0, 15), 25, y + 5);
+                doc.text(String(paper2.score), 80, y + 5);
+                doc.text(String(paper2.total), 110, y + 5);
+                doc.text(String(paper2.qualifying), 140, y + 5);
+                doc.setTextColor(paper2Passed ? 0 : 255, paper2Passed ? 128 : 0, 0);
+                doc.setFont(undefined, 'bold');
+                doc.setFontSize(8);
+                doc.text(paper2Passed ? 'QUALIFIED' : 'NOT QUALIFIED', 165, y + 5);
+                doc.setFontSize(10);
+                y += 8;
+                
+                // Total
+                doc.setTextColor(0, 0, 0);
+                doc.setFillColor(249, 249, 249);
+                doc.rect(20, y, 170, 8, 'FD');
+                doc.setFont(undefined, 'bold');
+                doc.text('TOTAL', 25, y + 5);
+                doc.text(String(paper1.score + paper2.score), 80, y + 5);
+                doc.text(String(paper1.total + paper2.total), 110, y + 5);
+                y += 15;
+                
+                // Final Status Box
                 const allPassed = paper1Passed && paper2Passed;
+                doc.setLineWidth(2);
+                doc.setDrawColor(allPassed ? 0 : 255, allPassed ? 128 : 0, 0);
+                doc.setFillColor(allPassed ? 232 : 255, allPassed ? 245 : 235, allPassed ? 233 : 238);
+                doc.rect(20, y, 170, 25, 'FD');
                 
-                const totalObtained = paper1.score + paper2.score;
-                const totalMaximum = paper1.total + paper2.total;
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(allPassed ? 0 : 200, allPassed ? 100 : 0, 0);
+                const statusText = allPassed ? 'QUALIFIED FOR MAINS EXAMINATION' : 'NOT QUALIFIED';
+                doc.text(statusText, 105, y + 12, { align: 'center' });
                 
-                const content = `
-                    <div style="font-family: 'Times New Roman', serif; padding: 40px; max-width: 800px; margin: 0 auto; background: white;">
-                        <div style="text-align: center; margin-bottom: 30px; border-bottom: 3px solid #000; padding-bottom: 20px;">
-                            <h1 style="margin: 10px 0; font-size: 24px; font-weight: bold; color: #000;">UNION PUBLIC SERVICE COMMISSION</h1>
-                            <h2 style="margin: 10px 0; font-size: 20px; color: #000;">CIVIL SERVICES (PRELIMINARY) EXAMINATION</h2>
-                            <h3 style="margin: 10px 0; font-size: 18px; color: #000;">${exam.name}</h3>
-                        </div>
-                        
-                        <div style="margin: 30px 0;">
-                            <table style="width: 100%; border-collapse: collapse;">
-                                <tr>
-                                    <td style="padding: 10px; font-weight: bold; width: 200px; color: #000;">Roll Number:</td>
-                                    <td style="padding: 10px; color: #000;">${user.rollNumber || '2026UPSC011'}</td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 10px; font-weight: bold; color: #000;">Name:</td>
-                                    <td style="padding: 10px; color: #000;">${user.name || 'SHIVAM KRISHANA'}</td>
-                                </tr>
-                            </table>
-                        </div>
-                        
-                        <div style="margin: 30px 0;">
-                            <table style="width: 100%; border-collapse: collapse; border: 2px solid #000;">
-                                <thead>
-                                    <tr style="background: #f0f0f0;">
-                                        <th style="border: 1px solid #000; padding: 10px; text-align: left; color: #000;">Paper</th>
-                                        <th style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">Obtained</th>
-                                        <th style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">Maximum</th>
-                                        <th style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">Qualifying</th>
-                                        <th style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td style="border: 1px solid #000; padding: 10px; color: #000;">${paper1.name}</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">${paper1.score}</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">${paper1.total}</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">${paper1.qualifying}</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: ${paper1Passed ? 'green' : 'red'}; font-weight: bold;">${paper1Passed ? 'QUALIFIED' : 'NOT QUALIFIED'}</td>
-                                    </tr>
-                                    <tr>
-                                        <td style="border: 1px solid #000; padding: 10px; color: #000;">${paper2.name}</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">${paper2.score}</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">${paper2.total}</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">${paper2.qualifying}</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: ${paper2Passed ? 'green' : 'red'}; font-weight: bold;">${paper2Passed ? 'QUALIFIED' : 'NOT QUALIFIED'}</td>
-                                    </tr>
-                                    <tr style="background: #f9f9f9; font-weight: bold;">
-                                        <td style="border: 1px solid #000; padding: 10px; color: #000;">TOTAL</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">${totalObtained}</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">${totalMaximum}</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">-</td>
-                                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #000;">-</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        
-                        <div style="margin: 40px 0; padding: 30px; border: 3px solid ${allPassed ? 'green' : 'red'}; text-align: center; background: ${allPassed ? '#e8f5e9' : '#ffebee'};">
-                            <h2 style="margin: 0 0 15px 0; color: ${allPassed ? 'green' : 'red'}; font-size: 22px;">
-                                ${allPassed ? 'QUALIFIED FOR MAINS EXAMINATION' : 'NOT QUALIFIED'}
-                            </h2>
-                            <p style="margin: 0; font-size: 16px; color: #000;">
-                                ${allPassed ? 'You have successfully qualified for the Civil Services (Main) Examination.' : 'Better luck next time.'}
-                            </p>
-                        </div>
-                        
-                        <div style="margin-top: 50px; text-align: center; font-size: 12px; color: #666;">
-                            <p>This is a computer-generated result. No signature is required.</p>
-                            <p>Generated on: ${new Date().toLocaleDateString('en-IN')}</p>
-                        </div>
-                    </div>
-                `;
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                const message = allPassed ? 
+                    'You have successfully qualified for the Mains Examination.' : 
+                    'Better luck next time.';
+                doc.text(message, 105, y + 20, { align: 'center' });
                 
-                this.generatePDF(content, `Prelims_Result_${user.rollNumber || '2026UPSC011'}_${exam.name.replace(/\s+/g, '_')}.pdf`, 'Prelims Result');
+                // Footer
+                doc.setTextColor(100, 100, 100);
+                doc.setFontSize(8);
+                doc.text('This is a computer-generated result. No signature is required.', 105, 270, { align: 'center' });
+                doc.text(`Generated on: ${new Date().toLocaleDateString('en-IN')}`, 105, 275, { align: 'center' });
+                
+                // Save and open
+                const pdfBlob = doc.output('blob');
+                const url = URL.createObjectURL(pdfBlob);
+                const newWindow = window.open(url, '_blank');
+                
+                if (!newWindow) {
+                    alert('Please allow popups to view PDF');
+                    doc.save(`Prelims_Result_${user.rollNumber || '2026UPSC011'}.pdf`);
+                }
+                
+                setTimeout(() => {
+                    URL.revokeObjectURL(url);
+                    this.hideLoading();
+                }, 2000);
+                
             } catch (error) {
+                console.error('Error:', error);
                 this.hideLoading();
-                console.error('Error generating Prelims PDF:', error);
                 alert('Error generating PDF: ' + error.message);
             }
-        }, 300);
+        }, 500);
     },
     
-    // Generate Mains Result PDF
+    // Generate Mains PDF
     generateMainsPDF(exam, user) {
-        this.showLoading('Generating Mains Result PDF');
+        this.showLoading('Creating Mains Result PDF...');
         
         setTimeout(() => {
             try {
-        let tableRows = '';
-        let totalCounted = 0;
-        let totalMaximum = 0;
-        let allQualifyingPassed = true;
-        
-        exam.mains.papers.forEach(paper => {
-            if (paper.isQualifying) {
-                const passed = paper.score >= paper.qualifying;
-                if (!passed) allQualifyingPassed = false;
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
                 
-                tableRows += `
-                    <tr style="background: #fff3cd;">
-                        <td style="border: 1px solid #000; padding: 10px;">${paper.name} <span style="background: #ffc107; padding: 2px 8px; border-radius: 3px; font-size: 11px;">QUALIFYING</span></td>
-                        <td style="border: 1px solid #000; padding: 10px; text-align: center;">${paper.score}</td>
-                        <td style="border: 1px solid #000; padding: 10px; text-align: center;">${paper.total} (Min: ${paper.qualifying})</td>
-                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: ${passed ? 'green' : 'red'}; font-weight: bold;">${passed ? 'QUALIFIED' : 'NOT QUALIFIED'}</td>
-                    </tr>
-                `;
-            } else {
-                totalCounted += paper.score;
-                totalMaximum += paper.total;
+                // Yellow background
+                doc.setFillColor(255, 250, 205);
+                doc.rect(0, 0, 210, 297, 'F');
                 
-                tableRows += `
-                    <tr>
-                        <td style="border: 1px solid #000; padding: 10px;">${paper.name}</td>
-                        <td style="border: 1px solid #000; padding: 10px; text-align: center;">${paper.score}</td>
-                        <td style="border: 1px solid #000; padding: 10px; text-align: center;">${paper.total}</td>
-                        <td style="border: 1px solid #000; padding: 10px; text-align: center; color: #0066cc; font-weight: bold;">COUNTED</td>
-                    </tr>
-                `;
-            }
-        });
-        
-        const mainsPassed = ResultCalculator.isMainsPassed(exam.mains);
-        
-        const content = `
-            <div style="font-family: 'Times New Roman', serif; padding: 40px; max-width: 900px; margin: 0 auto; background: #fffacd;">
-                <div style="text-align: center; margin-bottom: 30px; border-bottom: 3px solid #000; padding-bottom: 20px; background: white; padding: 20px;">
-                    <h1 style="margin: 10px 0; font-size: 24px; font-weight: bold;">UNION PUBLIC SERVICE COMMISSION</h1>
-                    <h2 style="margin: 10px 0; font-size: 20px;">CIVIL SERVICES (MAIN) EXAMINATION</h2>
-                    <h3 style="margin: 10px 0; font-size: 18px;">${exam.name}</h3>
-                </div>
+                let y = 20;
                 
-                <div style="margin: 30px 0; background: white; padding: 20px;">
-                    <table style="width: 100%; border-collapse: collapse;">
-                        <tr>
-                            <td style="padding: 10px; font-weight: bold; width: 200px;">Roll Number:</td>
-                            <td style="padding: 10px;">${user.rollNumber || '2026UPSC011'}</td>
-                        </tr>
-                        <tr>
-                            <td style="padding: 10px; font-weight: bold;">Name:</td>
-                            <td style="padding: 10px;">${user.name || 'SHIVAM KRISHANA'}</td>
-                        </tr>
-                    </table>
-                </div>
+                // Header
+                doc.setFontSize(16);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(0, 0, 0);
+                doc.text('UNION PUBLIC SERVICE COMMISSION', 105, y, { align: 'center' });
+                y += 8;
                 
-                <div style="margin: 30px 0; background: white; padding: 20px;">
-                    <h3 style="margin-bottom: 15px;">Written Examination Marks</h3>
-                    <table style="width: 100%; border-collapse: collapse; border: 2px solid #000;">
-                        <thead>
-                            <tr style="background: #f0f0f0;">
-                                <th style="border: 1px solid #000; padding: 10px; text-align: left;">Paper</th>
-                                <th style="border: 1px solid #000; padding: 10px; text-align: center;">Marks Obtained</th>
-                                <th style="border: 1px solid #000; padding: 10px; text-align: center;">Maximum Marks</th>
-                                <th style="border: 1px solid #000; padding: 10px; text-align: center;">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${tableRows}
-                            <tr style="background: #e0e0e0; font-weight: bold; font-size: 16px;">
-                                <td style="border: 1px solid #000; padding: 12px;">TOTAL (Counted Papers)</td>
-                                <td style="border: 1px solid #000; padding: 12px; text-align: center;">${totalCounted}</td>
-                                <td style="border: 1px solid #000; padding: 12px; text-align: center;">${totalMaximum}</td>
-                                <td style="border: 1px solid #000; padding: 12px; text-align: center;">-</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                doc.setFontSize(14);
+                doc.text('CIVIL SERVICES (MAIN) EXAMINATION', 105, y, { align: 'center' });
+                y += 8;
                 
-                <div style="margin: 40px 0; padding: 30px; border: 3px solid ${mainsPassed ? 'green' : 'red'}; text-align: center; background: ${mainsPassed ? '#e8f5e9' : '#ffebee'};">
-                    <h2 style="margin: 0 0 15px 0; color: ${mainsPassed ? 'green' : 'red'}; font-size: 22px;">
-                        ${mainsPassed ? 'QUALIFIED FOR PERSONALITY TEST (INTERVIEW)' : 'NOT QUALIFIED'}
-                    </h2>
-                    <p style="margin: 0; font-size: 16px;">
-                        ${mainsPassed ? 'You have successfully qualified for the Personality Test (Interview).' : 'You did not meet the qualifying criteria.'}
-                    </p>
-                    ${!allQualifyingPassed ? '<p style="color: #d32f2f; margin-top: 10px;">⚠ One or more qualifying papers were not cleared.</p>' : ''}
-                </div>
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'normal');
+                doc.text(exam.name, 105, y, { align: 'center' });
+                y += 10;
                 
-                <div style="margin-top: 50px; text-align: center; font-size: 12px; color: #666; background: white; padding: 15px;">
-                    <p>This is a computer-generated result. No signature is required.</p>
-                    <p>Generated on: ${new Date().toLocaleDateString('en-IN')}</p>
-                </div>
-            </div>
-        `;
-        
-        return this.generatePDF(content, `Mains_Result_${user.rollNumber || '2026UPSC011'}_${exam.name.replace(/\s+/g, '_')}.pdf`, 'Mains Result');
-            } catch (error) {
-                this.hideLoading();
-                console.error('Error generating Mains PDF:', error);
-                alert('Error generating PDF: ' + error.message);
-            }
-        }, 300);
-    },
-    
-    // Generate Final Result PDF
-    generateFinalPDF(exam, user) {
-        this.showLoading('Generating Final Result PDF with Rank');
-        
-        setTimeout(() => {
-            try {
-        const mainsTotal = ResultCalculator.getMainsTotal(exam.mains);
-        const finalTotal = ResultCalculator.getFinalTotal(exam.mains, exam.interview);
-        const finalResult = ResultCalculator.getFinalResult(exam);
-        
-        const content = `
-            <div style="font-family: 'Times New Roman', serif; padding: 40px; max-width: 900px; margin: 0 auto;">
-                <div style="text-align: center; margin-bottom: 30px; border-bottom: 3px solid #000; padding-bottom: 20px;">
-                    <h1 style="margin: 10px 0; font-size: 24px; font-weight: bold;">UNION PUBLIC SERVICE COMMISSION</h1>
-                    <h2 style="margin: 10px 0; font-size: 20px;">CIVIL SERVICES EXAMINATION - FINAL RESULT</h2>
-                    <h3 style="margin: 10px 0; font-size: 18px;">${exam.name}</h3>
-                </div>
+                doc.setLineWidth(0.5);
+                doc.line(20, y, 190, y);
+                y += 10;
                 
-                <div style="margin: 30px 0; padding: 20px; background: #f9f9f9; border: 1px solid #ddd;">
-                    <p style="margin: 10px 0; font-size: 14px;">Following is the list of candidates who have qualified on the basis of the results of the Written Examination (1750 marks) and Personality Test (275 marks), arranged in the order of merit.</p>
-                    <p style="margin: 10px 0; font-size: 14px;"><strong>Total Marks: 2025</strong></p>
-                </div>
+                // Candidate Info
+                doc.setFontSize(11);
+                doc.setFont(undefined, 'bold');
+                doc.text('Roll Number:', 20, y);
+                doc.setFont(undefined, 'normal');
+                doc.text(user.rollNumber || '2026UPSC011', 60, y);
+                y += 7;
                 
-                ${finalResult.passed ? `
-                    <div style="margin: 30px 0;">
-                        <h3 style="background: #4caf50; color: white; padding: 15px; text-align: center; margin: 0 0 20px 0;">✓ SELECTED CANDIDATES</h3>
-                        <table style="width: 100%; border-collapse: collapse; border: 2px solid #000;">
-                            <thead>
-                                <tr style="background: #f0f0f0;">
-                                    <th style="border: 1px solid #000; padding: 12px; text-align: center;">Rank</th>
-                                    <th style="border: 1px solid #000; padding: 12px; text-align: left;">Roll Number</th>
-                                    <th style="border: 1px solid #000; padding: 12px; text-align: left;">Name</th>
-                                    <th style="border: 1px solid #000; padding: 12px; text-align: center;">Total Marks</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td style="border: 1px solid #000; padding: 12px; text-align: center; font-size: 18px; font-weight: bold; color: #d32f2f;">${finalResult.rank || 'N/A'}</td>
-                                    <td style="border: 1px solid #000; padding: 12px; font-weight: bold;">${user.rollNumber || '2026UPSC011'}</td>
-                                    <td style="border: 1px solid #000; padding: 12px; font-weight: bold;">${user.name || 'SHIVAM KRISHANA'}</td>
-                                    <td style="border: 1px solid #000; padding: 12px; text-align: center; font-weight: bold;">${finalTotal} / 2025</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                doc.setFont(undefined, 'bold');
+                doc.text('Name:', 20, y);
+                doc.setFont(undefined, 'normal');
+                doc.text(user.name || 'SHIVAM KRISHANA', 60, y);
+                y += 12;
+                
+                // Table
+                let totalCounted = 0;
+                let allQualifyingPassed = true;
+                
+                exam.mains.papers.forEach(paper => {
+                    if (y > 250) {
+                        doc.addPage();
+                        doc.setFillColor(255, 250, 205);
+                        doc.rect(0, 0, 210, 297, 'F');
+                        y = 20;
+                    }
+                    
+                    doc.setFontSize(9);
+                    
+                    if (paper.isQualifying) {
+                        const passed = paper.score >= paper.qualifying;
+                        if (!passed) allQualifyingPassed = false;
                         
-                        <div style="margin: 40px 0; padding: 30px; border: 3px solid #4caf50; text-align: center; background: #e8f5e9;">
-                            <h2 style="margin: 0 0 15px 0; color: #2e7d32; font-size: 24px;">🎉 CONGRATULATIONS! 🎉</h2>
-                            <p style="margin: 15px 0; font-size: 18px; font-weight: bold;">All India Rank: ${finalResult.rank || 'To be announced'}</p>
-                            <p style="margin: 15px 0; font-size: 16px;">You have been recommended for appointment to the Indian Administrative Service/ Indian Foreign Service/ Indian Police Service and other Central Services.</p>
-                        </div>
-                    </div>
-                ` : `
-                    <div style="margin: 30px 0;">
-                        <h3 style="background: #f44336; color: white; padding: 15px; text-align: center; margin: 0 0 20px 0;">RESULT STATUS</h3>
-                        <div style="padding: 30px; border: 3px solid #f44336; text-align: center; background: #ffebee;">
-                            <p style="margin: 15px 0; font-size: 16px;">Roll Number: <strong>${user.rollNumber || '2026UPSC011'}</strong> - <strong>${user.name || 'SHIVAM KRISHANA'}</strong></p>
-                            <h2 style="margin: 20px 0; color: #c62828; font-size: 24px;">NOT QUALIFIED</h2>
-                            <p style="margin: 15px 0; font-size: 16px;">Your Total Score: <strong>${finalTotal} / 2025</strong></p>
-                            <p style="margin: 15px 0; font-size: 14px; color: #666;">Keep preparing! All the best for next attempt.</p>
-                        </div>
-                    </div>
-                `}
+                        doc.setFillColor(255, 243, 205);
+                        doc.rect(20, y, 170, 8, 'F');
+                        doc.rect(20, y, 170, 8);
+                        
+                        doc.setFont(undefined, 'normal');
+                        doc.text(paper.name.substring(0, 30), 25, y + 5);
+                        doc.text('[QUALIFYING]', 95, y + 5);
+                        doc.text(String(paper.score), 120, y + 5);
+                        doc.text(`${paper.total} (Min:${paper.qualifying})`, 140, y + 5);
+                        doc.setTextColor(passed ? 0 : 255, passed ? 128 : 0, 0);
+                        doc.setFont(undefined, 'bold');
+                        doc.text(passed ? 'QUALIFIED' : 'NOT QUALIFIED', 175, y + 5);
+                        doc.setTextColor(0, 0, 0);
+                    } else {
+                        totalCounted += paper.score;
+                        
+                        doc.rect(20, y, 170, 8);
+                        doc.setFont(undefined, 'normal');
+                        doc.text(paper.name.substring(0, 35), 25, y + 5);
+                        doc.text(String(paper.score), 120, y + 5);
+                        doc.text(String(paper.total), 140, y + 5);
+                        doc.setTextColor(0, 100, 200);
+                        doc.text('COUNTED', 175, y + 5);
+                        doc.setTextColor(0, 0, 0);
+                    }
+                    
+                    y += 8;
+                });
                 
-                <div style="margin: 40px 0;">
-                    <h3 style="margin-bottom: 15px; border-bottom: 2px solid #000; padding-bottom: 10px;">Detailed Marks Statement</h3>
-                    <table style="width: 100%; border-collapse: collapse; border: 2px solid #000;">
-                        <thead>
-                            <tr style="background: #f0f0f0;">
-                                <th style="border: 1px solid #000; padding: 12px; text-align: left;">Component</th>
-                                <th style="border: 1px solid #000; padding: 12px; text-align: center;">Marks Obtained</th>
-                                <th style="border: 1px solid #000; padding: 12px; text-align: center;">Maximum Marks</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td style="border: 1px solid #000; padding: 12px;">Written Examination (Merit Papers)</td>
-                                <td style="border: 1px solid #000; padding: 12px; text-align: center;">${mainsTotal}</td>
-                                <td style="border: 1px solid #000; padding: 12px; text-align: center;">1750</td>
-                            </tr>
-                            <tr>
-                                <td style="border: 1px solid #000; padding: 12px;">Personality Test (Interview)</td>
-                                <td style="border: 1px solid #000; padding: 12px; text-align: center;">${exam.interview.score}</td>
-                                <td style="border: 1px solid #000; padding: 12px; text-align: center;">${exam.interview.total}</td>
-                            </tr>
-                            <tr style="background: #e0e0e0; font-weight: bold; font-size: 16px;">
-                                <td style="border: 1px solid #000; padding: 12px;">GRAND TOTAL</td>
-                                <td style="border: 1px solid #000; padding: 12px; text-align: center;">${finalTotal}</td>
-                                <td style="border: 1px solid #000; padding: 12px; text-align: center;">2025</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                // Total
+                y += 5;
+                doc.setFillColor(230, 230, 230);
+                doc.rect(20, y, 170, 10, 'FD');
+                doc.setFont(undefined, 'bold');
+                doc.setFontSize(11);
+                doc.text('TOTAL (Counted Papers)', 25, y + 7);
+                doc.text(`${totalCounted} / 1750`, 120, y + 7);
+                y += 15;
                 
-                <div style="margin-top: 50px; text-align: center; font-size: 12px; color: #666; border-top: 2px solid #ddd; padding-top: 20px;">
-                    <p>This is a computer-generated result. No signature is required.</p>
-                    <p>Generated on: ${new Date().toLocaleDateString('en-IN')} at ${new Date().toLocaleTimeString('en-IN')}</p>
-                </div>
-            </div>
-        `;
-        
-        return this.generatePDF(content, `Final_Result_${user.rollNumber || '2026UPSC011'}_Rank_${finalResult.rank || 'NA'}_${exam.name.replace(/\s+/g, '_')}.pdf`, 'Final Result');
+                // Status
+                const mainsPassed = ResultCalculator.isMainsPassed(exam.mains);
+                doc.setLineWidth(2);
+                doc.setDrawColor(mainsPassed ? 0 : 255, mainsPassed ? 128 : 0, 0);
+                doc.setFillColor(mainsPassed ? 232 : 255, mainsPassed ? 245 : 235, mainsPassed ? 233 : 238);
+                doc.rect(20, y, 170, 20, 'FD');
+                
+                doc.setFontSize(12);
+                doc.setTextColor(mainsPassed ? 0 : 200, mainsPassed ? 100 : 0, 0);
+                const statusText = mainsPassed ? 
+                    'QUALIFIED FOR PERSONALITY TEST (INTERVIEW)' : 
+                    'NOT QUALIFIED';
+                doc.text(statusText, 105, y + 12, { align: 'center' });
+                
+                // Footer
+                doc.setTextColor(100, 100, 100);
+                doc.setFontSize(8);
+                doc.text('Generated on: ' + new Date().toLocaleDateString('en-IN'), 105, 285, { align: 'center' });
+                
+                // Open
+                const pdfBlob = doc.output('blob');
+                const url = URL.createObjectURL(pdfBlob);
+                window.open(url, '_blank');
+                
+                setTimeout(() => {
+                    URL.revokeObjectURL(url);
+                    this.hideLoading();
+                }, 2000);
+                
             } catch (error) {
+                console.error('Error:', error);
                 this.hideLoading();
-                console.error('Error generating Final PDF:', error);
                 alert('Error generating PDF: ' + error.message);
             }
-        }, 300);
+        }, 500);
     },
     
-    // Core PDF generation function using html2pdf
-    generatePDF(htmlContent, filename, type) {
-        console.log(`Starting PDF generation for ${type}...`);
+    // Generate Final PDF
+    generateFinalPDF(exam, user) {
+        this.showLoading('Creating Final Result PDF with Rank...');
         
-        // Create a temporary container
-        const container = document.createElement('div');
-        container.innerHTML = htmlContent;
-        container.style.position = 'absolute';
-        container.style.left = '-9999px';
-        container.style.width = '210mm'; // A4 width
-        container.style.padding = '20px';
-        container.style.background = 'white';
-        document.body.appendChild(container);
-        
-        console.log('Container created and added to DOM');
-        
-        const opt = {
-            margin: [10, 10, 10, 10],
-            filename: filename,
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { 
-                scale: 2, 
-                useCORS: true,
-                logging: true,
-                letterRendering: true,
-                allowTaint: true,
-                backgroundColor: '#ffffff'
-            },
-            jsPDF: { 
-                unit: 'mm', 
-                format: 'a4', 
-                orientation: 'portrait',
-                compress: true
-            },
-            pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-        };
-        
-        // Generate PDF with proper async handling
         setTimeout(() => {
-            console.log('Starting html2pdf conversion...');
-            
-            html2pdf()
-                .set(opt)
-                .from(container)
-                .toPdf()
-                .get('pdf')
-                .then(function(pdf) {
-                    console.log('PDF generated successfully');
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                const mainsTotal = ResultCalculator.getMainsTotal(exam.mains);
+                const finalTotal = ResultCalculator.getFinalTotal(exam.mains, exam.interview);
+                const finalResult = ResultCalculator.getFinalResult(exam);
+                
+                let y = 20;
+                
+                // Header
+                doc.setFontSize(16);
+                doc.setFont(undefined, 'bold');
+                doc.text('UNION PUBLIC SERVICE COMMISSION', 105, y, { align: 'center' });
+                y += 8;
+                
+                doc.setFontSize(14);
+                doc.text('CIVIL SERVICES EXAMINATION - FINAL RESULT', 105, y, { align: 'center' });
+                y += 8;
+                
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'normal');
+                doc.text(exam.name, 105, y, { align: 'center' });
+                y += 15;
+                
+                if (finalResult.passed) {
+                    // Selected Box
+                    doc.setFillColor(76, 175, 80);
+                    doc.rect(20, y, 170, 10, 'F');
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFont(undefined, 'bold');
+                    doc.setFontSize(14);
+                    doc.text('SELECTED CANDIDATES', 105, y + 7, { align: 'center' });
+                    y += 15;
                     
-                    // Get blob and create URL
-                    const blob = pdf.output('blob');
-                    const url = URL.createObjectURL(blob);
+                    // Table Header
+                    doc.setTextColor(0, 0, 0);
+                    doc.setFillColor(240, 240, 240);
+                    doc.rect(20, y, 170, 8, 'FD');
+                    doc.setFontSize(10);
+                    doc.text('Rank', 35, y + 5);
+                    doc.text('Roll Number', 70, y + 5);
+                    doc.text('Name', 120, y + 5);
+                    doc.text('Total Marks', 165, y + 5);
+                    y += 8;
                     
-                    console.log('Opening PDF in new tab...');
-                    const newWindow = window.open(url, '_blank');
+                    // Candidate Row
+                    doc.rect(20, y, 170, 10);
+                    doc.setFont(undefined, 'bold');
+                    doc.setFontSize(14);
+                    doc.setTextColor(211, 47, 47);
+                    doc.text(String(finalResult.rank || 'N/A'), 35, y + 7);
+                    doc.setTextColor(0, 0, 0);
+                    doc.setFontSize(10);
+                    doc.text(user.rollNumber || '2026UPSC011', 70, y + 7);
+                    doc.text(user.name || 'SHIVAM KRISHANA', 120, y + 7);
+                    doc.text(`${finalTotal} / 2025`, 165, y + 7);
+                    y += 15;
                     
-                    if (!newWindow) {
-                        alert('Please allow popups for this site to view the PDF');
-                    }
+                    // Congratulations
+                    doc.setFillColor(232, 245, 233);
+                    doc.rect(20, y, 170, 30, 'F');
+                    doc.setFontSize(16);
+                    doc.setFont(undefined, 'bold');
+                    doc.setTextColor(46, 125, 50);
+                    doc.text('CONGRATULATIONS!', 105, y + 12, { align: 'center' });
+                    doc.setFontSize(12);
+                    doc.text(`All India Rank: ${finalResult.rank}`, 105, y + 22, { align: 'center' });
+                    y += 35;
                     
-                    // Clean up after delay
-                    setTimeout(() => {
-                        if (document.body.contains(container)) {
-                            document.body.removeChild(container);
-                        }
-                        // Don't revoke URL immediately - give browser time to load
-                        setTimeout(() => URL.revokeObjectURL(url), 5000);
-                        PDFGenerator.hideLoading();
-                        console.log('PDF generation complete and cleanup done');
-                    }, 2000);
-                })
-                .catch(function(error) {
-                    console.error('PDF generation error:', error);
-                    if (document.body.contains(container)) {
-                        document.body.removeChild(container);
-                    }
-                    PDFGenerator.hideLoading();
-                    alert('Error generating PDF. Please try again.\nError: ' + error.message);
-                });
-        }, 500); // Give DOM time to render
+                } else {
+                    // Not Selected
+                    doc.setFillColor(244, 67, 54);
+                    doc.rect(20, y, 170, 10, 'F');
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFont(undefined, 'bold');
+                    doc.setFontSize(14);
+                    doc.text('RESULT STATUS', 105, y + 7, { align: 'center' });
+                    y += 15;
+                    
+                    doc.setTextColor(0, 0, 0);
+                    doc.setFont(undefined, 'normal');
+                    doc.setFontSize(10);
+                    doc.text(`Roll Number: ${user.rollNumber || '2026UPSC011'}`, 105, y, { align: 'center' });
+                    y += 7;
+                    doc.text(user.name || 'SHIVAM KRISHANA', 105, y, { align: 'center' });
+                    y += 12;
+                    
+                    doc.setFillColor(255, 235, 238);
+                    doc.rect(20, y, 170, 20, 'F');
+                    doc.setFont(undefined, 'bold');
+                    doc.setFontSize(16);
+                    doc.setTextColor(198, 40, 40);
+                    doc.text('NOT QUALIFIED', 105, y + 10, { align: 'center' });
+                    doc.setFont(undefined, 'normal');
+                    doc.setFontSize(10);
+                    doc.text(`Total Score: ${finalTotal} / 2025`, 105, y + 17, { align: 'center' });
+                    y += 25;
+                }
+                
+                // Marks Statement
+                y += 10;
+                doc.setTextColor(0, 0, 0);
+                doc.setFont(undefined, 'bold');
+                doc.setFontSize(12);
+                doc.text('Detailed Marks Statement', 105, y, { align: 'center' });
+                y += 8;
+                
+                // Table
+                doc.setFillColor(240, 240, 240);
+                doc.rect(20, y, 170, 8, 'FD');
+                doc.setFontSize(10);
+                doc.text('Component', 30, y + 5);
+                doc.text('Marks Obtained', 100, y + 5);
+                doc.text('Maximum Marks', 150, y + 5);
+                y += 8;
+                
+                doc.setFont(undefined, 'normal');
+                doc.rect(20, y, 170, 8);
+                doc.text('Written Examination (Merit Papers)', 30, y + 5);
+                doc.text(String(mainsTotal), 110, y + 5);
+                doc.text('1750', 160, y + 5);
+                y += 8;
+                
+                doc.rect(20, y, 170, 8);
+                doc.text('Personality Test (Interview)', 30, y + 5);
+                doc.text(String(exam.interview.score), 110, y + 5);
+                doc.text(String(exam.interview.total), 160, y + 5);
+                y += 8;
+                
+                doc.setFillColor(230, 230, 230);
+                doc.rect(20, y, 170, 10, 'FD');
+                doc.setFont(undefined, 'bold');
+                doc.setFontSize(11);
+                doc.text('GRAND TOTAL', 30, y + 7);
+                doc.text(String(finalTotal), 110, y + 7);
+                doc.text('2025', 160, y + 7);
+                
+                // Footer
+                doc.setTextColor(100, 100, 100);
+                doc.setFont(undefined, 'normal');
+                doc.setFontSize(8);
+                doc.text('This is a computer-generated result. No signature is required.', 105, 270, { align: 'center' });
+                doc.text(`Generated on: ${new Date().toLocaleDateString('en-IN')} at ${new Date().toLocaleTimeString('en-IN')}`, 105, 275, { align: 'center' });
+                
+                // Open
+                const pdfBlob = doc.output('blob');
+                const url = URL.createObjectURL(pdfBlob);
+                window.open(url, '_blank');
+                
+                setTimeout(() => {
+                    URL.revokeObjectURL(url);
+                    this.hideLoading();
+                }, 2000);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                this.hideLoading();
+                alert('Error generating PDF: ' + error.message);
+            }
+        }, 500);
     }
 };
