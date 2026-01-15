@@ -85,10 +85,10 @@ const PDFGenerator = {
                 doc.setFont(undefined, 'bold');
                 doc.setFontSize(10);
                 doc.text('Paper', 25, y + 5);
-                doc.text('Obtained', 75, y + 5);
-                doc.text('Maximum', 105, y + 5);
-                doc.text('Qualifying', 135, y + 5);
-                doc.text('Status', 165, y + 5);
+                doc.text('Obtained', 95, y + 5);
+                doc.text('Maximum', 115, y + 5);
+                doc.text('Qualifying', 140, y + 5);
+                doc.text('Status', 170, y + 5);
                 y += 8;
                 
                 // Paper 1
@@ -97,14 +97,16 @@ const PDFGenerator = {
                 
                 doc.setFont(undefined, 'normal');
                 doc.rect(20, y, 170, 8);
-                doc.text(paper1.name.substring(0, 15), 25, y + 5);
-                doc.text(String(paper1.score), 80, y + 5);
-                doc.text(String(paper1.total), 110, y + 5);
-                doc.text(String(paper1.qualifying), 140, y + 5);
+                doc.setFontSize(9);
+                doc.text(paper1.name, 22, y + 5);  // Full name, no truncation
+                doc.setFontSize(10);
+                doc.text(String(paper1.score), 97, y + 5);
+                doc.text(String(paper1.total), 117, y + 5);
+                doc.text(String(paper1.qualifying), 143, y + 5);
                 doc.setTextColor(paper1Passed ? 0 : 255, paper1Passed ? 128 : 0, 0);
                 doc.setFont(undefined, 'bold');
-                doc.setFontSize(8);
-                doc.text(paper1Passed ? 'QUALIFIED' : 'NOT QUALIFIED', 165, y + 5);
+                doc.setFontSize(7);
+                doc.text(paper1Passed ? 'QUALIFIED' : 'NOT QUAL', 168, y + 5);
                 doc.setFontSize(10);
                 y += 8;
                 
@@ -115,14 +117,16 @@ const PDFGenerator = {
                 doc.setTextColor(0, 0, 0);
                 doc.setFont(undefined, 'normal');
                 doc.rect(20, y, 170, 8);
-                doc.text(paper2.name.substring(0, 15), 25, y + 5);
-                doc.text(String(paper2.score), 80, y + 5);
-                doc.text(String(paper2.total), 110, y + 5);
-                doc.text(String(paper2.qualifying), 140, y + 5);
+                doc.setFontSize(9);
+                doc.text(paper2.name, 22, y + 5);  // Full name, no truncation
+                doc.setFontSize(10);
+                doc.text(String(paper2.score), 97, y + 5);
+                doc.text(String(paper2.total), 117, y + 5);
+                doc.text(String(paper2.qualifying), 143, y + 5);
                 doc.setTextColor(paper2Passed ? 0 : 255, paper2Passed ? 128 : 0, 0);
                 doc.setFont(undefined, 'bold');
-                doc.setFontSize(8);
-                doc.text(paper2Passed ? 'QUALIFIED' : 'NOT QUALIFIED', 165, y + 5);
+                doc.setFontSize(7);
+                doc.text(paper2Passed ? 'QUALIFIED' : 'NOT QUAL', 168, y + 5);
                 doc.setFontSize(10);
                 y += 8;
                 
@@ -131,9 +135,11 @@ const PDFGenerator = {
                 doc.setFillColor(249, 249, 249);
                 doc.rect(20, y, 170, 8, 'FD');
                 doc.setFont(undefined, 'bold');
-                doc.text('TOTAL', 25, y + 5);
-                doc.text(String(paper1.score + paper2.score), 80, y + 5);
-                doc.text(String(paper1.total + paper2.total), 110, y + 5);
+                doc.setFontSize(9);
+                doc.text('TOTAL', 22, y + 5);
+                doc.setFontSize(10);
+                doc.text(String(paper1.score + paper2.score), 97, y + 5);
+                doc.text(String(paper1.total + paper2.total), 117, y + 5);
                 y += 15;
                 
                 // Final Status Box
@@ -246,7 +252,7 @@ const PDFGenerator = {
                         y = 20;
                     }
                     
-                    doc.setFontSize(9);
+                    doc.setFontSize(8);
                     
                     if (paper.isQualifying) {
                         const passed = paper.score >= paper.qualifying;
@@ -257,24 +263,35 @@ const PDFGenerator = {
                         doc.rect(20, y, 170, 8);
                         
                         doc.setFont(undefined, 'normal');
-                        doc.text(paper.name.substring(0, 30), 25, y + 5);
-                        doc.text('[QUALIFYING]', 95, y + 5);
-                        doc.text(String(paper.score), 120, y + 5);
-                        doc.text(`${paper.total} (Min:${paper.qualifying})`, 140, y + 5);
+                        // Use smaller font for paper name to fit brackets
+                        doc.setFontSize(7);
+                        doc.text(paper.name, 22, y + 5);
+                        doc.setFontSize(8);
+                        doc.setFont(undefined, 'bold');
+                        doc.text('[QUAL]', 85, y + 5);
+                        doc.setFont(undefined, 'normal');
+                        doc.text(String(paper.score), 105, y + 5);
+                        doc.text(`${paper.total}`, 120, y + 5);
+                        doc.text(`(Min:${paper.qualifying})`, 133, y + 5);
                         doc.setTextColor(passed ? 0 : 255, passed ? 128 : 0, 0);
                         doc.setFont(undefined, 'bold');
-                        doc.text(passed ? 'QUALIFIED' : 'NOT QUALIFIED', 175, y + 5);
+                        doc.setFontSize(6);
+                        doc.text(passed ? 'QUALIFIED' : 'NOT QUAL', 167, y + 5);
                         doc.setTextColor(0, 0, 0);
                     } else {
                         totalCounted += paper.score;
                         
                         doc.rect(20, y, 170, 8);
                         doc.setFont(undefined, 'normal');
-                        doc.text(paper.name.substring(0, 35), 25, y + 5);
-                        doc.text(String(paper.score), 120, y + 5);
-                        doc.text(String(paper.total), 140, y + 5);
+                        doc.setFontSize(7);
+                        doc.text(paper.name, 22, y + 5);
+                        doc.setFontSize(8);
+                        doc.text(String(paper.score), 105, y + 5);
+                        doc.text(String(paper.total), 120, y + 5);
                         doc.setTextColor(0, 100, 200);
-                        doc.text('COUNTED', 175, y + 5);
+                        doc.setFont(undefined, 'bold');
+                        doc.setFontSize(6);
+                        doc.text('COUNTED', 167, y + 5);
                         doc.setTextColor(0, 0, 0);
                     }
                     
