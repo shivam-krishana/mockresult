@@ -2,6 +2,11 @@
 let mainsPaperCount = 0;
 let currentExamForEdit = null;
 
+// Pagination state
+let currentPage = 1;
+const itemsPerPage = 2;
+let allExams = [];
+
 document.addEventListener('DOMContentLoaded', function() {
     // Check if user is admin
     if (!Auth.isLoggedIn() || !Auth.isAdmin()) {
