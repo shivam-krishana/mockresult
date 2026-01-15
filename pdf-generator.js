@@ -432,7 +432,7 @@ const PDFGenerator = {
                 y += 16;
                 
                 // Final status
-                const mainsPassed = ResultCalculator.isMainsPassed(exam.mains);
+                const mainsPassed = FirebaseStorage.isMainsQualified(exam);
                 
                 doc.setFontSize(10);
                 doc.setFont(undefined, 'bold');
@@ -507,9 +507,9 @@ const PDFGenerator = {
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF();
                 
-                const mainsTotal = ResultCalculator.getMainsTotal(exam.mains);
-                const finalTotal = ResultCalculator.getFinalTotal(exam.mains, exam.interview);
-                const finalResult = ResultCalculator.getFinalResult(exam);
+                const mainsTotal = FirebaseStorage.getMainsMeritTotal(exam);
+                const finalResult = FirebaseStorage.getFinalResult(exam);
+                const finalTotal = finalResult.grandTotal;
                 
                 let y = 15;
                 
