@@ -132,48 +132,46 @@ document.addEventListener('DOMContentLoaded', function() {
         
         examsList.innerHTML = exams.map(exam => createExamCard(exam)).join('');
         
-        // Add event listeners
-        addEventListeners();
+        // No need to add event listeners here - using event delegation from parent
     }
     
-    function addEventListeners() {
-        // Publish/Unpublish buttons
-        document.querySelectorAll('.btn-publish, .btn-unpublish').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const examId = this.dataset.examId;
-                const stage = this.dataset.stage;
-                Storage.togglePublish(examId, stage);
+    // Use event delegation - add listeners ONCE to parent element
+    examsList.addEventListener('click', function(e) {
+        const target = e.target;
+        
+        // Handle publish/unpublish buttons
+        if (target.classList.contains('btn-publish') || target.classList.contains('btn-unpublish')) {
+            const examId = target.dataset.examId;
+            const stage = target.dataset.stage;
+            Storage.togglePublish(examId, stage);
+            loadExams();
+            return;
+        }
+        
+        // Handle delete button
+        if (target.classList.contains('btn-delete')) {
+            const examId = target.dataset.examId;
+            if (confirm('Are you sure you want to delete this entire exam cycle?')) {
+                Storage.deleteExam(examId);
                 loadExams();
-            });
-        });
+            }
+            return;
+        }
         
-        // Delete button
-        document.querySelectorAll('.btn-delete').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const examId = this.dataset.examId;
-                if (confirm('Are you sure you want to delete this entire exam cycle?')) {
-                    Storage.deleteExam(examId);
-                    loadExams();
-                }
-            });
-        });
+        // Handle Add Mains button
+        if (target.classList.contains('btn-add-mains')) {
+            const examId = target.dataset.examId;
+            openMainsModal(examId);
+            return;
+        }
         
-        // Add Mains button
-        document.querySelectorAll('.btn-add-mains').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const examId = this.dataset.examId;
-                openMainsModal(examId);
-            });
-        });
-        
-        // Add Interview button
-        document.querySelectorAll('.btn-add-interview').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const examId = this.dataset.examId;
-                openInterviewModal(examId);
-            });
-        });
-    }
+        // Handle Add Interview button
+        if (target.classList.contains('btn-add-interview')) {
+            const examId = target.dataset.examId;
+            openInterviewModal(examId);
+            return;
+        }
+    });
     
     function createExamCard(exam) {
         const hasPrelims = exam.prelims !== null;
