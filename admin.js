@@ -318,6 +318,19 @@ async function openMainsModal(examId) {
     document.getElementById('mainsExamName').textContent = exam.name;
     document.getElementById('mainsExamId').value = examId;
     
+    // Define default mains papers structure
+    const defaultPapers = [
+        { name: 'Paper A - Indian Language (Qualifying)', total: 300, qualifying: 75, isQualifying: true },
+        { name: 'Paper B - English (Qualifying)', total: 300, qualifying: 75, isQualifying: true },
+        { name: 'Paper I - Essay', total: 250, qualifying: 0, isQualifying: false },
+        { name: 'Paper II - GS I (History, Society, Geography)', total: 250, qualifying: 0, isQualifying: false },
+        { name: 'Paper III - GS II (Polity, Governance, IR)', total: 250, qualifying: 0, isQualifying: false },
+        { name: 'Paper IV - GS III (Economy, Science, Security)', total: 250, qualifying: 0, isQualifying: false },
+        { name: 'Paper V - GS IV (Ethics, Integrity, Aptitude)', total: 250, qualifying: 0, isQualifying: false },
+        { name: 'Paper VI - Philosophy Paper I', total: 250, qualifying: 0, isQualifying: false },
+        { name: 'Paper VII - Philosophy Paper II', total: 250, qualifying: 0, isQualifying: false }
+    ];
+    
     // Get mains form and add submit handler
     const mainsForm = document.getElementById('mainsForm');
     
@@ -329,7 +342,8 @@ async function openMainsModal(examId) {
     newForm.addEventListener('submit', async function(e) {
         e.preventDefault();
         
-        const papers = exam.mains.papers.map((paper, index) => {
+        // Collect papers with scores
+        const papers = defaultPapers.map((paper, index) => {
             return {
                 ...paper,
                 score: parseFloat(document.getElementById(`mains_paper${index}_score`).value)
@@ -352,7 +366,7 @@ async function openMainsModal(examId) {
     mainsPapersDiv.innerHTML = '';
     
     // Add all 9 papers
-    exam.mains.papers.forEach((paper, index) => {
+    defaultPapers.forEach((paper, index) => {
         const paperDiv = document.createElement('div');
         paperDiv.className = 'paper-group mains-paper-item';
         

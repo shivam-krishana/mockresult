@@ -56,25 +56,9 @@ const FirebaseStorage = {
           csat1: { score: 0, total: 100 },
           csat2: { score: 0, total: 100, qualifying: 33 }
         },
-        mains: {
-          published: false,
-          papers: [
-            { name: 'Paper A - Indian Language (Qualifying)', score: 0, total: 300, qualifying: 75, isQualifying: true },
-            { name: 'Paper B - English (Qualifying)', score: 0, total: 300, qualifying: 75, isQualifying: true },
-            { name: 'Paper I - Essay', score: 0, total: 250, qualifying: 0, isQualifying: false },
-            { name: 'Paper II - GS I (History, Society, Geography)', score: 0, total: 250, qualifying: 0, isQualifying: false },
-            { name: 'Paper III - GS II (Polity, Governance, IR)', score: 0, total: 250, qualifying: 0, isQualifying: false },
-            { name: 'Paper IV - GS III (Economy, Science, Security)', score: 0, total: 250, qualifying: 0, isQualifying: false },
-            { name: 'Paper V - GS IV (Ethics, Integrity, Aptitude)', score: 0, total: 250, qualifying: 0, isQualifying: false },
-            { name: 'Paper VI - Philosophy Paper I', score: 0, total: 250, qualifying: 0, isQualifying: false },
-            { name: 'Paper VII - Philosophy Paper II', score: 0, total: 250, qualifying: 0, isQualifying: false }
-          ]
-        },
-        interview: {
-          published: false,
-          score: 0,
-          total: 275
-        }
+        // Mains and Interview are null initially - added only after prelims is published
+        mains: null,
+        interview: null
       };
 
       const docRef = await db.collection('exams').add(exam);
@@ -130,8 +114,14 @@ const FirebaseStorage = {
    */
   async updateMains(examId, mainsData) {
     try {
+      // Create the full mains structure
+      const mainsStructure = {
+        published: false,
+        papers: mainsData.papers
+      };
+      
       await db.collection('exams').doc(examId).update({
-        'mains.papers': mainsData.papers
+        mains: mainsStructure
       });
       console.log('✅ Mains updated');
     } catch (error) {
@@ -165,8 +155,15 @@ const FirebaseStorage = {
    */
   async updateInterview(examId, interviewData) {
     try {
+      // Create the full interview structure
+      const interviewStructure = {
+        published: false,
+        score: interviewData.score,
+        total: 275
+      };
+      
       await db.collection('exams').doc(examId).update({
-        'interview.score': interviewData.score
+        interview: interviewStructure
       });
       console.log('✅ Interview updated');
     } catch (error) {
