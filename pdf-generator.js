@@ -139,6 +139,10 @@ const PDFGenerator = {
     
     // Generate Mains Result PDF
     generateMainsPDF(exam, user) {
+        this.showLoading('Generating Mains Result PDF');
+        
+        setTimeout(() => {
+            try {
         let tableRows = '';
         let totalCounted = 0;
         let totalMaximum = 0;
@@ -235,11 +239,21 @@ const PDFGenerator = {
             </div>
         `;
         
-        return this.generatePDF(content, `Mains_Result_${user.rollNumber || '2026UPSC011'}_${exam.name.replace(/\s+/g, '_')}.pdf`);
+        return this.generatePDF(content, `Mains_Result_${user.rollNumber || '2026UPSC011'}_${exam.name.replace(/\s+/g, '_')}.pdf`, 'Mains Result');
+            } catch (error) {
+                this.hideLoading();
+                console.error('Error generating Mains PDF:', error);
+                alert('Error generating PDF: ' + error.message);
+            }
+        }, 300);
     },
     
     // Generate Final Result PDF
     generateFinalPDF(exam, user) {
+        this.showLoading('Generating Final Result PDF with Rank');
+        
+        setTimeout(() => {
+            try {
         const mainsTotal = ResultCalculator.getMainsTotal(exam.mains);
         const finalTotal = ResultCalculator.getFinalTotal(exam.mains, exam.interview);
         const finalResult = ResultCalculator.getFinalResult(exam);
@@ -334,7 +348,13 @@ const PDFGenerator = {
             </div>
         `;
         
-        return this.generatePDF(content, `Final_Result_${user.rollNumber || '2026UPSC011'}_Rank_${finalResult.rank || 'NA'}_${exam.name.replace(/\s+/g, '_')}.pdf`);
+        return this.generatePDF(content, `Final_Result_${user.rollNumber || '2026UPSC011'}_Rank_${finalResult.rank || 'NA'}_${exam.name.replace(/\s+/g, '_')}.pdf`, 'Final Result');
+            } catch (error) {
+                this.hideLoading();
+                console.error('Error generating Final PDF:', error);
+                alert('Error generating PDF: ' + error.message);
+            }
+        }, 300);
     },
     
     // Core PDF generation function using html2pdf
