@@ -33,44 +33,63 @@
                         
                         <div class="exam-section">
                             <h3>Prelims</h3>
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="prelimsScore">Score Obtained</label>
-                                    <input type="number" id="prelimsScore" step="0.01" required>
+                            <div class="paper-group">
+                                <h4>Paper 1 (CSAT 1 - General Studies)</h4>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Score Obtained</label>
+                                        <input type="number" id="prelims_p1_score" step="0.01" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Out of Total</label>
+                                        <input type="number" id="prelims_p1_total" step="0.01" value="200" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Qualifying Marks</label>
+                                        <input type="number" id="prelims_p1_qual" step="0.01" required>
+                                    </div>
                                 </div>
-                                <div class="form-group">
-                                    <label for="prelimsCutoff">Cutoff / Qualifying Marks</label>
-                                    <input type="number" id="prelimsCutoff" step="0.01" required>
+                            </div>
+                            <div class="paper-group">
+                                <h4>Paper 2 (CSAT 2 - Aptitude)</h4>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Score Obtained</label>
+                                        <input type="number" id="prelims_p2_score" step="0.01" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Out of Total</label>
+                                        <input type="number" id="prelims_p2_total" step="0.01" value="200" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Qualifying Marks</label>
+                                        <input type="number" id="prelims_p2_qual" step="0.01" required>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                         
                         <div class="exam-section">
-                            <h3>Mains (Optional: Philosophy)</h3>
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="mainsScore">Score Obtained</label>
-                                    <input type="number" id="mainsScore" step="0.01" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="mainsCutoff">Cutoff / Qualifying Marks</label>
-                                    <input type="number" id="mainsCutoff" step="0.01" required>
-                                </div>
+                            <h3>Mains</h3>
+                            <div id="mainsPapers">
+                                <!-- Papers will be added dynamically -->
                             </div>
+                            <button type="button" onclick="addMainsPaper()" class="btn-secondary">+ Add Paper</button>
                         </div>
                         
                         <div class="exam-section">
-                            <h3>Interview</h3>
+                            <h3>Interview (Personality Test)</h3>
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label for="interviewScore">Score Obtained</label>
-                                    <input type="number" id="interviewScore" step="0.01" required>
+                                    <label>Score Obtained</label>
+                                    <input type="number" id="interview_score" step="0.01" required>
                                 </div>
                                 <div class="form-group">
-                                    <label for="interviewCutoff">Cutoff / Qualifying Marks</label>
-                                    <input type="number" id="interviewCutoff" step="0.01" required>
+                                    <label>Out of Total</label>
+                                    <input type="number" id="interview_total" step="0.01" value="275" required>
                                 </div>
                             </div>
+                            <p class="info-text">Note: No qualifying marks for interview. Final selection based on Mains + Interview ≥ 1000</p>
                         </div>
                         
                         <div class="form-actions">

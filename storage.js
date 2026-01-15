@@ -16,7 +16,11 @@ const Storage = {
         const exams = this.getAllExams();
         exam.id = Date.now().toString();
         exam.createdAt = new Date().toISOString();
-        exam.published = false;
+        exam.published = {
+            prelims: false,
+            mains: false,
+            final: false
+        };
         exams.push(exam);
         this.saveExams(exams);
         return exam;
@@ -42,21 +46,32 @@ const Storage = {
         return filtered;
     },
     
-    // Get published exams only
-    getPublishedExams() {
-        return this.getAllExams().filter(exam => exam.published);
+    // Get exams with specific published stage
+    getPublishedExams(stage) {
+        const exams = this.getAllExams();
+        if (!stage) return exams;
+        return exams.filter(exam => exam.published && exam.published[stage]);
     },
     
-    // Toggle publish status
-    togglePublish(id) {
+    // Toggle publish status for a stage
+    togglePublish(id, stage) {
         const exams = this.getAllExams();
         const exam = exams.find(e => e.id === id);
         if (exam) {
-            exam.published = !exam.published;
+            if (!exam.published) {
+                exam.published = { prelims: false, mains: false, final: false };
+            }
+            exam.published[stage] = !exam.published[stage];
             this.saveExams(exams);
             return exam;
         }
         return null;
+    },
+    
+    // Clear all data
+    clearAll() {
+        localStorage.removeItem('upsc_exams');
+        localStorage.removeItem('upsc_user');
     }
 };
 
@@ -98,49 +113,74 @@ const Auth = {
 
 // Result calculation utility
 const ResultCalculator = {
-    // Check if passed prelims
-    isPrelimsPassed(score, cutoff) {
-        return parseFloat(score) >= parseFloat(cutoff);
+    // Check if passed prelims (both papers must be qualifying)
+    isPrelimsPassed(prelims) {
+        return prelims.paper1.score >= prelims.paper1.qualifying && 
+               prelims.paper2.score >= prelims.paper2.qualifying;
     },
     
-    // Check if passed mains
-    isMainsPassed(score, cutoff) {
-        return parseFloat(score) >= parseFloat(cutoff);
-    },
-    
-    // Check if passed interview
-    isInterviewPassed(score, cutoff) {
-        return parseFloat(score) >= parseFloat(cutoff);
+    // Calculate prelims total
+    getPrelimsTotal(prelims) {
+        return prelims.paper1.score + prelims.paper2.score;
     },
     
     // Get prelims status
-    getPrelimsStatus(score, cutoff) {
-        return this.isPrelimsPassed(score, cutoff) ? 'Qualified for Mains' : 'Not Qualified';
+    getPrelimsStatus(prelims) {
+        return this.isPrelimsPassed(prelims) ? 'Qualified for Mains' : 'Not Qualified';
+    },
+    
+    // Calculate mains total (excluding qualifying papers)
+    getMainsTotal(mains) {
+        let total = 0;
+        mains.papers.forEach(paper => {
+            if (!paper.isQualifying) {
+                total += paper.score;
+            }
+        });
+        return total;
+    },
+    
+    // Check if passed mains (all qualifying papers must pass)
+    isMainsPassed(mains) {
+        // Check qualifying papers
+        for (let paper of mains.papers) {
+            if (paper.isQualifying && paper.score < paper.qualifying) {
+                return false;
+            }
+        }
+        return true;
     },
     
     // Get mains status
-    getMainsStatus(score, cutoff) {
-        return this.isMainsPassed(score, cutoff) ? 'Qualified for Interview' : 'Not Qualified';
+    getMainsStatus(mains) {
+        return this.isMainsPassed(mains) ? 'Qualified for Interview' : 'Not Qualified';
+    },
+    
+    // Calculate final total (Mains + Interview)
+    getFinalTotal(mains, interview) {
+        return this.getMainsTotal(mains) + interview.score;
+    },
+    
+    // Check if passed final (Mains + Interview >= 1000)
+    isFinalPassed(mains, interview) {
+        return this.isPrelimsPassed(mains.prelims) && 
+               this.isMainsPassed(mains) && 
+               this.getFinalTotal(mains, interview) >= 1000;
     },
     
     // Get final result
     getFinalResult(exam) {
-        const prelimsPassed = this.isPrelimsPassed(exam.prelims.score, exam.prelims.cutoff);
-        const mainsPassed = this.isMainsPassed(exam.mains.score, exam.mains.cutoff);
-        const interviewPassed = this.isInterviewPassed(exam.interview.score, exam.interview.cutoff);
+        const prelimsPassed = this.isPrelimsPassed(exam.prelims);
+        const mainsPassed = this.isMainsPassed(exam.mains);
+        const finalTotal = this.getFinalTotal(exam.mains, exam.interview);
+        const finalPassed = prelimsPassed && mainsPassed && finalTotal >= 1000;
         
-        if (prelimsPassed && mainsPassed && interviewPassed) {
-            return {
-                passed: true,
-                message: 'Congratulations! You have qualified.',
-                candidateName: 'SHIVAM KRISHANA'
-            };
-        } else {
-            return {
-                passed: false,
-                message: 'Better luck next time',
-                candidateName: 'SHIVAM KRISHANA'
-            };
-        }
+        return {
+            passed: finalPassed,
+            total: finalTotal,
+            prelimsPassed,
+            mainsPassed,
+            message: finalPassed ? 'Congratulations! You have qualified.' : 'Better luck next time'
+        };
     }
 };

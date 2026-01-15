@@ -26,11 +26,13 @@ document.addEventListener('DOMContentLoaded', function() {
         let user = null;
         
         if (role === 'candidate') {
-            // Candidate login: SHIVAM KRISHANA / 9469151600
-            if (username === 'SHIVAM KRISHANA' && password === '9469151600') {
+            // Candidate login: 2026UPSC011 / 9469151600
+            if (username === '2026UPSC011' && password === '9469151600') {
                 isValid = true;
                 user = {
-                    username: 'SHIVAM KRISHANA',
+                    username: '2026UPSC011',
+                    rollNumber: '2026UPSC011',
+                    name: 'SHIVAM KRISHANA',
                     role: 'candidate',
                     loginTime: new Date().toISOString()
                 };

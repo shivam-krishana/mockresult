@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mains Result - UPSC</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .mains-result {
+            background: #fffacd !important;
+        }
+        .result-content {
+            background: white;
+            padding: 30px;
+            margin: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="result-page mains-result">
+        <div class="result-header">
+            <h1>UNION PUBLIC SERVICE COMMISSION</h1>
+            <h2>CIVIL SERVICES (MAIN) EXAMINATION</h2>
+            <h3 id="examName"></h3>
+        </div>
+        
+        <div class="result-content">
+            <div class="candidate-info">
+                <table class="info-table">
+                    <tr>
+                        <td class="label">Roll Number:</td>
+                        <td class="value" id="rollNumber"></td>
+                    </tr>
+                    <tr>
+                        <td class="label">Name:</td>
+                        <td class="value" id="candidateName"></td>
+                    </tr>
+                </table>
+            </div>
+            
+            <div class="result-table-container">
+                <h3>Written Examination Marks</h3>
+                <table class="result-table">
+                    <thead>
+                        <tr>
+                            <th>Paper</th>
+                            <th>Marks Obtained</th>
+                            <th>Maximum Marks</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mainsTableBody">
+                        <!-- Data will be populated here -->
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td><strong>TOTAL (Counted Papers)</strong></td>
+                            <td id="totalCounted"></td>
+                            <td id="totalMaximum"></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            
+            <div class="final-status" id="finalStatus">
+                <!-- Final status will be shown here -->
+            </div>
+            
+            <div class="print-section">
+                <button onclick="window.print()" class="btn-primary">Print Result</button>
+                <button onclick="goBack()" class="btn-secondary">Back to Dashboard</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="storage.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const examId = urlParams.get('exam');
+        const user = Auth.getUser();
+        
+        if (!user || !examId) {
+            window.location.href = 'index.html';
+        }
+        
+        const exams = Storage.getAllExams();
+        const exam = exams.find(e => e.id === examId);
+        
+        if (!exam) {
+            alert('Exam not found');
+            window.location.href = 'candidate.html';
+        }
+        
+        // Populate data
+        document.getElementById('examName').textContent = exam.name;
+        document.getElementById('rollNumber').textContent = user.rollNumber;
+        document.getElementById('candidateName').textContent = user.name;
+        
+        // Populate table
+        const tbody = document.getElementById('mainsTableBody');
+        let totalCounted = 0;
+        let totalMaximum = 0;
+        let allQualifyingPassed = true;
+        
+        exam.mains.papers.forEach(paper => {
+            const row = document.createElement('tr');
+            
+            if (paper.isQualifying) {
+                const passed = paper.score >= paper.qualifying;
+                if (!passed) allQualifyingPassed = false;
+                
+                row.className = 'qualifying-row';
+                row.innerHTML = `
+                    <td>${paper.name} <span class="badge badge-qualifying">Qualifying</span></td>
+                    <td>${paper.score}</td>
+                    <td>${paper.total} (Min: ${paper.qualifying})</td>
+                    <td class="${passed ? 'pass' : 'fail'}">${passed ? 'QUALIFIED' : 'NOT QUALIFIED'}</td>
+                `;
+            } else {
+                totalCounted += paper.score;
+                totalMaximum += paper.total;
+                
+                row.innerHTML = `
+                    <td>${paper.name}</td>
+                    <td>${paper.score}</td>
+                    <td>${paper.total}</td>
+                    <td class="counted">COUNTED</td>
+                `;
+            }
+            
+            tbody.appendChild(row);
+        });
+        
+        document.getElementById('totalCounted').textContent = totalCounted;
+        document.getElementById('totalMaximum').textContent = totalMaximum;
+        
+        // Final status
+        const mainsPassed = ResultCalculator.isMainsPassed(exam.mains);
+        const statusDiv = document.getElementById('finalStatus');
+        statusDiv.className = 'final-status ' + (mainsPassed ? 'qualified' : 'not-qualified');
+        statusDiv.innerHTML = `
+            <h2>${mainsPassed ? 'QUALIFIED FOR PERSONALITY TEST (INTERVIEW)' : 'NOT QUALIFIED'}</h2>
+            ${mainsPassed ? '<p>You have successfully qualified for the Personality Test (Interview).</p>' : 
+                           '<p>You did not meet the qualifying criteria.</p>'}
+            ${!allQualifyingPassed ? '<p class="warning">One or more qualifying papers were not cleared.</p>' : ''}
+        `;
+        
+        function goBack() {
+            window.location.href = 'candidate.html';
+        }
+    </script>
+</body>
+</html>

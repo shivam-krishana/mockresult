@@ -1,4 +1,6 @@
 // Admin dashboard logic
+let mainsPaperCount = 0;
+
 document.addEventListener('DOMContentLoaded', function() {
     // Check if user is admin
     if (!Auth.isLoggedIn() || !Auth.isAdmin()) {
@@ -9,6 +11,16 @@ document.addEventListener('DOMContentLoaded', function() {
     const examForm = document.getElementById('examForm');
     const examsList = document.getElementById('examsList');
     
+    // Add default mains papers
+    addMainsPaper('Paper A - Essay', 250, false);
+    addMainsPaper('Paper I - General Studies I', 250, false);
+    addMainsPaper('Paper II - General Studies II', 250, false);
+    addMainsPaper('Paper III - General Studies III', 250, false);
+    addMainsPaper('Paper IV - General Studies IV', 250, false);
+    addMainsPaper('Paper V - Optional Subject Paper 1', 250, false);
+    addMainsPaper('Paper VI - Optional Subject Paper 2', 250, false);
+    addMainsPaper('Language Paper (Qualifying)', 300, true);
+    
     // Load and display all exams
     loadExams();
     
@@ -16,20 +28,46 @@ document.addEventListener('DOMContentLoaded', function() {
     examForm.addEventListener('submit', function(e) {
         e.preventDefault();
         
+        // Collect prelims data
+        const prelims = {
+            paper1: {
+                name: 'General Studies (CSAT 1)',
+                score: parseFloat(document.getElementById('prelims_p1_score').value),
+                total: parseFloat(document.getElementById('prelims_p1_total').value),
+                qualifying: parseFloat(document.getElementById('prelims_p1_qual').value)
+            },
+            paper2: {
+                name: 'Aptitude (CSAT 2)',
+                score: parseFloat(document.getElementById('prelims_p2_score').value),
+                total: parseFloat(document.getElementById('prelims_p2_total').value),
+                qualifying: parseFloat(document.getElementById('prelims_p2_qual').value)
+            }
+        };
+        
+        // Collect mains data
+        const mainsPapers = [];
+        document.querySelectorAll('.mains-paper-item').forEach(paperDiv => {
+            const paperId = paperDiv.dataset.paperId;
+            mainsPapers.push({
+                name: document.getElementById(`mains_${paperId}_name`).value,
+                score: parseFloat(document.getElementById(`mains_${paperId}_score`).value),
+                total: parseFloat(document.getElementById(`mains_${paperId}_total`).value),
+                qualifying: document.getElementById(`mains_${paperId}_qual`) ? 
+                           parseFloat(document.getElementById(`mains_${paperId}_qual`).value) : 0,
+                isQualifying: document.getElementById(`mains_${paperId}_isqual`).checked
+            });
+        });
+        
         const examData = {
             name: document.getElementById('examName').value.trim(),
-            prelims: {
-                score: parseFloat(document.getElementById('prelimsScore').value),
-                cutoff: parseFloat(document.getElementById('prelimsCutoff').value)
-            },
+            prelims: prelims,
             mains: {
-                score: parseFloat(document.getElementById('mainsScore').value),
-                cutoff: parseFloat(document.getElementById('mainsCutoff').value),
-                optional: 'Philosophy'
+                papers: mainsPapers,
+                prelims: prelims // Store prelims reference for calculations
             },
             interview: {
-                score: parseFloat(document.getElementById('interviewScore').value),
-                cutoff: parseFloat(document.getElementById('interviewCutoff').value)
+                score: parseFloat(document.getElementById('interview_score').value),
+                total: parseFloat(document.getElementById('interview_total').value)
             }
         };
         
@@ -63,7 +101,8 @@ document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('.btn-publish, .btn-unpublish').forEach(btn => {
             btn.addEventListener('click', function() {
                 const examId = this.dataset.examId;
-                Storage.togglePublish(examId);
+                const stage = this.dataset.stage;
+                Storage.togglePublish(examId, stage);
                 loadExams();
             });
         });
@@ -80,45 +119,120 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     function createExamCard(exam) {
-        const prelimsStatus = ResultCalculator.getPrelimsStatus(exam.prelims.score, exam.prelims.cutoff);
-        const mainsStatus = ResultCalculator.getMainsStatus(exam.mains.score, exam.mains.cutoff);
+        const prelimsStatus = ResultCalculator.getPrelimsStatus(exam.prelims);
+        const mainsStatus = ResultCalculator.getMainsStatus(exam.mains);
         const finalResult = ResultCalculator.getFinalResult(exam);
+        const prelimsTotal = ResultCalculator.getPrelimsTotal(exam.prelims);
+        const mainsTotal = ResultCalculator.getMainsTotal(exam.mains);
         
         return `
             <div class="exam-card">
                 <div class="exam-card-header">
                     <h3>${exam.name}</h3>
-                    <span class="exam-status ${exam.published ? 'published' : 'unpublished'}">
-                        ${exam.published ? 'Published' : 'Unpublished'}
-                    </span>
                 </div>
                 
                 <div class="exam-details">
                     <div class="detail-item">
                         <h4>Prelims</h4>
-                        <p>Score: ${exam.prelims.score} / ${exam.prelims.cutoff}</p>
+                        <p>Total: ${prelimsTotal} / ${exam.prelims.paper1.total + exam.prelims.paper2.total}</p>
                         <p><strong>${prelimsStatus}</strong></p>
+                        <div class="publish-controls">
+                            ${exam.published && exam.published.prelims
+                                ? `<span class="badge badge-published">Prelims Published</span>
+                                   <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="prelims">Unpublish</button>`
+                                : `<span class="badge badge-unpublished">Prelims Unpublished</span>
+                                   <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="prelims">Publish</button>`
+                            }
+                        </div>
                     </div>
                     <div class="detail-item">
-                        <h4>Mains (Philosophy)</h4>
-                        <p>Score: ${exam.mains.score} / ${exam.mains.cutoff}</p>
+                        <h4>Mains</h4>
+                        <p>Total: ${mainsTotal} / ${exam.mains.papers.filter(p => !p.isQualifying).reduce((sum, p) => sum + p.total, 0)}</p>
                         <p><strong>${mainsStatus}</strong></p>
+                        <div class="publish-controls">
+                            ${exam.published && exam.published.mains
+                                ? `<span class="badge badge-published">Mains Published</span>
+                                   <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="mains">Unpublish</button>`
+                                : `<span class="badge badge-unpublished">Mains Unpublished</span>
+                                   <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="mains">Publish</button>`
+                            }
+                        </div>
                     </div>
                     <div class="detail-item">
-                        <h4>Interview</h4>
-                        <p>Score: ${exam.interview.score} / ${exam.interview.cutoff}</p>
-                        <p><strong>${finalResult.passed ? 'Passed' : 'Not Passed'}</strong></p>
+                        <h4>Final (Mains + Interview)</h4>
+                        <p>Total: ${finalResult.total} / 1750</p>
+                        <p><strong>${finalResult.passed ? 'Selected' : 'Not Selected'}</strong></p>
+                        <div class="publish-controls">
+                            ${exam.published && exam.published.final
+                                ? `<span class="badge badge-published">Final Published</span>
+                                   <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="final">Unpublish</button>`
+                                : `<span class="badge badge-unpublished">Final Unpublished</span>
+                                   <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="final">Publish</button>`
+                            }
+                        </div>
                     </div>
                 </div>
                 
                 <div class="exam-actions">
-                    ${exam.published 
-                        ? `<button class="btn-small btn-unpublish" data-exam-id="${exam.id}">Unpublish</button>`
-                        : `<button class="btn-small btn-publish" data-exam-id="${exam.id}">Publish</button>`
-                    }
-                    <button class="btn-small btn-delete" data-exam-id="${exam.id}">Delete</button>
+                    <button class="btn-small btn-delete" data-exam-id="${exam.id}">Delete Exam</button>
                 </div>
             </div>
         `;
     }
 });
+
+function addMainsPaper(defaultName = '', defaultTotal = 250, defaultQualifying = false) {
+    mainsPaperCount++;
+    const paperId = `paper${mainsPaperCount}`;
+    const mainsPapersDiv = document.getElementById('mainsPapers');
+    
+    const paperDiv = document.createElement('div');
+    paperDiv.className = 'paper-group mains-paper-item';
+    paperDiv.dataset.paperId = paperId;
+    
+    paperDiv.innerHTML = `
+        <div class="paper-header">
+            <input type="text" id="mains_${paperId}_name" value="${defaultName}" placeholder="Paper Name" required class="paper-name-input">
+            <button type="button" onclick="removeMainsPaper(this)" class="btn-remove">Remove</button>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Score Obtained</label>
+                <input type="number" id="mains_${paperId}_score" step="0.01" required>
+            </div>
+            <div class="form-group">
+                <label>Out of Total</label>
+                <input type="number" id="mains_${paperId}_total" step="0.01" value="${defaultTotal}" required>
+            </div>
+            <div class="form-group ${defaultQualifying ? '' : 'hidden'}" id="mains_${paperId}_qual_group">
+                <label>Qualifying Marks</label>
+                <input type="number" id="mains_${paperId}_qual" step="0.01">
+            </div>
+        </div>
+        <div class="checkbox-group">
+            <label>
+                <input type="checkbox" id="mains_${paperId}_isqual" ${defaultQualifying ? 'checked' : ''} 
+                       onchange="toggleQualifying('${paperId}')">
+                This is a qualifying paper (not counted in total)
+            </label>
+        </div>
+    `;
+    
+    mainsPapersDiv.appendChild(paperDiv);
+}
+
+function removeMainsPaper(button) {
+    button.closest('.mains-paper-item').remove();
+}
+
+function toggleQualifying(paperId) {
+    const checkbox = document.getElementById(`mains_${paperId}_isqual`);
+    const qualGroup = document.getElementById(`mains_${paperId}_qual_group`);
+    
+    if (checkbox.checked) {
+        qualGroup.classList.remove('hidden');
+    } else {
+        qualGroup.classList.add('hidden');
+        document.getElementById(`mains_${paperId}_qual`).value = '';
+    }
+}

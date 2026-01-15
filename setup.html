@@ -34,11 +34,16 @@
             background: #d4edda;
             color: #155724;
         }
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+        }
     </style>
 </head>
 <body>
     <h1>UPSC Mock Results - Setup</h1>
     <p>Click the button below to create sample exam data for testing.</p>
+    <p class="warning" style="padding: 10px; margin: 20px 0;">⚠️ This will clear all existing data!</p>
     
     <button onclick="createSampleData()">Create Sample Data</button>
     <button onclick="clearData()">Clear All Data</button>
@@ -46,50 +51,163 @@
     
     <div id="message"></div>
     
+    <script src="storage.js"></script>
     <script>
         function createSampleData() {
+            // Clear existing data first
+            Storage.clearAll();
+            
             const exams = [
                 {
                     id: '1',
-                    name: 'Mock Cycle 1',
-                    prelims: { score: 95, cutoff: 90 },
-                    mains: { score: 875, cutoff: 800, optional: 'Philosophy' },
-                    interview: { score: 180, cutoff: 150 },
-                    published: true,
-                    createdAt: new Date('2024-01-01').toISOString()
+                    name: 'Mock Cycle 1 - All Passed',
+                    prelims: {
+                        paper1: {
+                            name: 'General Studies (CSAT 1)',
+                            score: 125,
+                            total: 200,
+                            qualifying: 82
+                        },
+                        paper2: {
+                            name: 'Aptitude (CSAT 2)',
+                            score: 105,
+                            total: 200,
+                            qualifying: 66
+                        }
+                    },
+                    mains: {
+                        papers: [
+                            { name: 'Paper A - Essay', score: 140, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper I - General Studies I', score: 165, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper II - General Studies II', score: 170, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper III - General Studies III', score: 155, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper IV - General Studies IV', score: 160, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper V - Philosophy Paper 1', score: 145, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper VI - Philosophy Paper 2', score: 150, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Language Paper (Qualifying)', score: 190, total: 300, qualifying: 75, isQualifying: true }
+                        ]
+                    },
+                    interview: {
+                        score: 180,
+                        total: 275
+                    },
+                    published: {
+                        prelims: true,
+                        mains: true,
+                        final: true
+                    },
+                    createdAt: new Date('2024-01-15').toISOString()
                 },
                 {
                     id: '2',
-                    name: 'Mock Cycle 2',
-                    prelims: { score: 88, cutoff: 85 },
-                    mains: { score: 750, cutoff: 800, optional: 'Philosophy' },
-                    interview: { score: 140, cutoff: 150 },
-                    published: true,
-                    createdAt: new Date('2024-02-01').toISOString()
+                    name: 'Mock Cycle 2 - Failed at Mains',
+                    prelims: {
+                        paper1: {
+                            name: 'General Studies (CSAT 1)',
+                            score: 110,
+                            total: 200,
+                            qualifying: 82
+                        },
+                        paper2: {
+                            name: 'Aptitude (CSAT 2)',
+                            score: 95,
+                            total: 200,
+                            qualifying: 66
+                        }
+                    },
+                    mains: {
+                        papers: [
+                            { name: 'Paper A - Essay', score: 115, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper I - General Studies I', score: 125, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper II - General Studies II', score: 130, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper III - General Studies III', score: 120, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper IV - General Studies IV', score: 135, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper V - Philosophy Paper 1', score: 110, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper VI - Philosophy Paper 2', score: 115, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Language Paper (Qualifying)', score: 65, total: 300, qualifying: 75, isQualifying: true }
+                        ]
+                    },
+                    interview: {
+                        score: 140,
+                        total: 275
+                    },
+                    published: {
+                        prelims: true,
+                        mains: true,
+                        final: true
+                    },
+                    createdAt: new Date('2024-02-15').toISOString()
                 },
                 {
                     id: '3',
-                    name: 'Mock Cycle 3',
-                    prelims: { score: 98, cutoff: 92 },
-                    mains: { score: 920, cutoff: 800, optional: 'Philosophy' },
-                    interview: { score: 195, cutoff: 150 },
-                    published: true,
-                    createdAt: new Date('2024-03-01').toISOString()
+                    name: 'Mock Cycle 3 - Passed but Total < 1000',
+                    prelims: {
+                        paper1: {
+                            name: 'General Studies (CSAT 1)',
+                            score: 128,
+                            total: 200,
+                            qualifying: 82
+                        },
+                        paper2: {
+                            name: 'Aptitude (CSAT 2)',
+                            score: 102,
+                            total: 200,
+                            qualifying: 66
+                        }
+                    },
+                    mains: {
+                        papers: [
+                            { name: 'Paper A - Essay', score: 120, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper I - General Studies I', score: 130, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper II - General Studies II', score: 125, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper III - General Studies III', score: 115, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper IV - General Studies IV', score: 120, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper V - Philosophy Paper 1', score: 110, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper VI - Philosophy Paper 2', score: 115, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Language Paper (Qualifying)', score: 180, total: 300, qualifying: 75, isQualifying: true }
+                        ]
+                    },
+                    interview: {
+                        score: 130,
+                        total: 275
+                    },
+                    published: {
+                        prelims: true,
+                        mains: true,
+                        final: true
+                    },
+                    createdAt: new Date('2024-03-15').toISOString()
                 }
             ];
+            
+            // Add prelims reference to mains
+            exams.forEach(exam => {
+                exam.mains.prelims = exam.prelims;
+            });
             
             localStorage.setItem('upsc_exams', JSON.stringify(exams));
             
             const messageDiv = document.getElementById('message');
             messageDiv.className = 'message success';
-            messageDiv.textContent = '✓ Sample data created successfully! 3 mock exams have been added.';
+            messageDiv.innerHTML = `
+                <strong>✓ Sample data created successfully!</strong><br><br>
+                3 mock exams have been added:<br>
+                1. Mock Cycle 1: All passed (Total: 1265 / 1750)<br>
+                2. Mock Cycle 2: Failed qualifying paper in Mains<br>
+                3. Mock Cycle 3: Passed all but Total < 1000 (965 / 1750)<br><br>
+                <strong>Login Credentials:</strong><br>
+                Roll Number: 2026UPSC011<br>
+                Password: 9469151600
+            `;
         }
         
         function clearData() {
-            localStorage.clear();
-            const messageDiv = document.getElementById('message');
-            messageDiv.className = 'message success';
-            messageDiv.textContent = '✓ All data cleared successfully!';
+            if (confirm('Are you sure you want to clear all data?')) {
+                Storage.clearAll();
+                const messageDiv = document.getElementById('message');
+                messageDiv.className = 'message success';
+                messageDiv.textContent = '✓ All data cleared successfully!';
+            }
         }
     </script>
 </body>
