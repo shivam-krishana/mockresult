@@ -69,7 +69,7 @@
             
             <div class="print-section">
                 <button onclick="window.print()" class="btn-primary">Print Result</button>
-                <button onclick="goBack()" class="btn-secondary">Back to Dashboard</button>
+                <button onclick="goBack()" class="btn-secondary">Close Tab</button>
             </div>
         </div>
     </div>
@@ -77,78 +77,131 @@
     <script src="storage.js"></script>
     <script src="auth.js"></script>
     <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const examId = urlParams.get('exam');
-        const user = Auth.getUser();
-        
-        if (!user || !examId) {
-            window.location.href = 'index.html';
-        }
-        
-        const exams = Storage.getAllExams();
-        const exam = exams.find(e => e.id === examId);
-        
-        if (!exam) {
-            alert('Exam not found');
-            window.location.href = 'candidate.html';
-        }
-        
-        // Populate data
-        document.getElementById('examName').textContent = exam.name;
-        document.getElementById('rollNumber').textContent = user.rollNumber;
-        document.getElementById('candidateName').textContent = user.name;
-        
-        // Populate table
-        const tbody = document.getElementById('mainsTableBody');
-        let totalCounted = 0;
-        let totalMaximum = 0;
-        let allQualifyingPassed = true;
-        
-        exam.mains.papers.forEach(paper => {
-            const row = document.createElement('tr');
-            
-            if (paper.isQualifying) {
-                const passed = paper.score >= paper.qualifying;
-                if (!passed) allQualifyingPassed = false;
+        // Wait for DOM to fully load
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const examId = urlParams.get('exam');
+                const user = Auth.getUser();
                 
-                row.className = 'qualifying-row';
-                row.innerHTML = `
-                    <td>${paper.name} <span class="badge badge-qualifying">Qualifying</span></td>
-                    <td>${paper.score}</td>
-                    <td>${paper.total} (Min: ${paper.qualifying})</td>
-                    <td class="${passed ? 'pass' : 'fail'}">${passed ? 'QUALIFIED' : 'NOT QUALIFIED'}</td>
+                console.log('Mains Result - Exam ID:', examId);
+                console.log('Mains Result - User:', user);
+                
+                if (!user) {
+                    console.error('No user logged in');
+                    document.body.innerHTML = '<div style="padding: 50px; text-align: center;"><h1>Please Login First</h1><p>This tab will close in 3 seconds...</p></div>';
+                    setTimeout(() => window.close(), 3000);
+                    return;
+                }
+                
+                if (!examId) {
+                    console.error('No exam ID in URL');
+                    document.body.innerHTML = '<div style="padding: 50px; text-align: center;"><h1>No Exam Specified</h1><p>This tab will close in 3 seconds...</p></div>';
+                    setTimeout(() => window.close(), 3000);
+                    return;
+                }
+                
+                const exams = Storage.getAllExams();
+                console.log('All exams:', exams);
+                
+                const exam = exams.find(e => e.id === examId);
+                console.log('Found exam:', exam);
+                
+                if (!exam) {
+                    console.error('Exam not found with ID:', examId);
+                    document.body.innerHTML = '<div style="padding: 50px; text-align: center;"><h1>Exam Not Found</h1><p>This tab will close in 3 seconds...</p></div>';
+                    setTimeout(() => window.close(), 3000);
+                    return;
+                }
+                
+                if (!exam.mains || !exam.mains.papers) {
+                    console.error('No mains data in exam:', exam);
+                    document.body.innerHTML = '<div style="padding: 50px; text-align: center; background: #fffacd;"><h1>Mains Data Not Available</h1><p>Mains result has not been published yet.</p><p>This tab will close in 5 seconds...</p></div>';
+                    setTimeout(() => window.close(), 5000);
+                    return;
+                }
+                
+                console.log('Mains data:', exam.mains);
+                
+                // Populate data
+                document.getElementById('examName').textContent = exam.name;
+                document.getElementById('rollNumber').textContent = user.rollNumber || '2026UPSC011';
+                document.getElementById('candidateName').textContent = user.name || 'SHIVAM KRISHANA';
+                
+                // Populate table
+                const tbody = document.getElementById('mainsTableBody');
+                let totalCounted = 0;
+                let totalMaximum = 0;
+                let allQualifyingPassed = true;
+                
+                exam.mains.papers.forEach(paper => {
+                    const row = document.createElement('tr');
+                    
+                    if (paper.isQualifying) {
+                        const passed = paper.score >= paper.qualifying;
+                        if (!passed) allQualifyingPassed = false;
+                        
+                        row.className = 'qualifying-row';
+                        row.innerHTML = `
+                            <td>${paper.name} <span class="badge badge-qualifying">Qualifying</span></td>
+                            <td>${paper.score}</td>
+                            <td>${paper.total} (Min: ${paper.qualifying})</td>
+                            <td class="${passed ? 'pass' : 'fail'}">${passed ? 'QUALIFIED' : 'NOT QUALIFIED'}</td>
+                        `;
+                    } else {
+                        totalCounted += paper.score;
+                        totalMaximum += paper.total;
+                        
+                        row.innerHTML = `
+                            <td>${paper.name}</td>
+                            <td>${paper.score}</td>
+                            <td>${paper.total}</td>
+                            <td class="counted">COUNTED</td>
+                        `;
+                    }
+                    
+                    tbody.appendChild(row);
+                });
+                
+                document.getElementById('totalCounted').textContent = totalCounted;
+                document.getElementById('totalMaximum').textContent = totalMaximum;
+                
+                // Final status
+                const mainsPassed = ResultCalculator.isMainsPassed(exam.mains);
+                const statusDiv = document.getElementById('finalStatus');
+                statusDiv.className = 'final-status ' + (mainsPassed ? 'qualified' : 'not-qualified');
+                statusDiv.innerHTML = `
+                    <h2>${mainsPassed ? 'QUALIFIED FOR PERSONALITY TEST (INTERVIEW)' : 'NOT QUALIFIED'}</h2>
+                    ${mainsPassed ? '<p>You have successfully qualified for the Personality Test (Interview).</p>' : 
+                                   '<p>You did not meet the qualifying criteria.</p>'}
+                    ${!allQualifyingPassed ? '<p class="warning">One or more qualifying papers were not cleared.</p>' : ''}
                 `;
-            } else {
-                totalCounted += paper.score;
-                totalMaximum += paper.total;
                 
-                row.innerHTML = `
-                    <td>${paper.name}</td>
-                    <td>${paper.score}</td>
-                    <td>${paper.total}</td>
-                    <td class="counted">COUNTED</td>
+                console.log('Mains page loaded successfully');
+                
+            } catch (error) {
+                console.error('Error loading mains result:', error);
+                document.body.innerHTML = `
+                    <div style="padding: 50px; text-align: center; background: #fffacd;">
+                        <h1>Error Loading Mains Result</h1>
+                        <p style="color: red; font-weight: bold;">${error.message}</p>
+                        <p>Please check:</p>
+                        <ul style="text-align: left; display: inline-block;">
+                            <li>Have you published Mains results as admin?</li>
+                            <li>Did you qualify Prelims?</li>
+                            <li>Check browser console (F12) for details</li>
+                        </ul>
+                        <br><br>
+                        <button onclick="window.close()" style="padding: 10px 20px; margin-top: 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                            Close Tab
+                        </button>
+                    </div>
                 `;
             }
-            
-            tbody.appendChild(row);
         });
         
-        document.getElementById('totalCounted').textContent = totalCounted;
-        document.getElementById('totalMaximum').textContent = totalMaximum;
-        
-        // Final status
-        const mainsPassed = ResultCalculator.isMainsPassed(exam.mains);
-        const statusDiv = document.getElementById('finalStatus');
-        statusDiv.className = 'final-status ' + (mainsPassed ? 'qualified' : 'not-qualified');
-        statusDiv.innerHTML = `
-            <h2>${mainsPassed ? 'QUALIFIED FOR PERSONALITY TEST (INTERVIEW)' : 'NOT QUALIFIED'}</h2>
-            ${mainsPassed ? '<p>You have successfully qualified for the Personality Test (Interview).</p>' : 
-                           '<p>You did not meet the qualifying criteria.</p>'}
-            ${!allQualifyingPassed ? '<p class="warning">One or more qualifying papers were not cleared.</p>' : ''}
-        `;
-        
         function goBack() {
-            window.location.href = 'candidate.html';
+            window.close();
         }
     </script>
 </body>

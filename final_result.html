@@ -35,7 +35,7 @@
         <div class="print-section no-print">
             <button onclick="downloadPDF()" class="btn-primary">Download as PDF</button>
             <button onclick="window.print()" class="btn-secondary">Print Result</button>
-            <button onclick="goBack()" class="btn-secondary">Back to Dashboard</button>
+            <button onclick="goBack()" class="btn-secondary">Close Tab</button>
         </div>
         
         <div id="detailedMarks" class="detailed-marks no-print">
@@ -56,101 +56,156 @@
     <script src="storage.js"></script>
     <script src="auth.js"></script>
     <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const examId = urlParams.get('exam');
-        const user = Auth.getUser();
-        
-        if (!user || !examId) {
-            window.location.href = 'index.html';
-        }
-        
-        const exams = Storage.getAllExams();
-        const exam = exams.find(e => e.id === examId);
-        
-        if (!exam) {
-            alert('Exam not found');
-            window.location.href = 'candidate.html';
-        }
-        
-        // Populate data
-        document.getElementById('examName').textContent = exam.name;
-        
-        // Calculate totals
-        const mainsTotal = ResultCalculator.getMainsTotal(exam.mains);
-        const finalTotal = ResultCalculator.getFinalTotal(exam.mains, exam.interview);
-        const finalResult = ResultCalculator.getFinalResult(exam);
-        
-        // Show result list
-        const resultListDiv = document.getElementById('resultList');
-        
-        if (finalResult.passed) {
-            resultListDiv.innerHTML = `
-                <div class="selected-list">
-                    <h3>SELECTED CANDIDATES</h3>
-                    <table class="selected-table">
-                        <thead>
-                            <tr>
-                                <th>Rank</th>
-                                <th>Roll Number</th>
-                                <th>Name</th>
-                                <th>Total Marks</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>${finalResult.rank || 'N/A'}</strong></td>
-                                <td><strong>${user.rollNumber}</strong></td>
-                                <td><strong>${user.name}</strong></td>
-                                <td><strong>${finalTotal} / 2025</strong></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <div class="congratulations">
-                        <h2>🎉 CONGRATULATIONS! 🎉</h2>
-                        <p><strong>All India Rank: ${finalResult.rank || 'To be announced'}</strong></p>
-                        <p>You have been recommended for appointment to the Indian Administrative Service/ 
-                        Indian Foreign Service/ Indian Police Service and other Central Services.</p>
+        // Wait for DOM to fully load
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const examId = urlParams.get('exam');
+                const user = Auth.getUser();
+                
+                console.log('Final Result - Exam ID:', examId);
+                console.log('Final Result - User:', user);
+                
+                if (!user) {
+                    console.error('No user logged in');
+                    document.body.innerHTML = '<div style="padding: 50px; text-align: center;"><h1>Please Login First</h1><p>This tab will close in 3 seconds...</p></div>';
+                    setTimeout(() => window.close(), 3000);
+                    return;
+                }
+                
+                if (!examId) {
+                    console.error('No exam ID in URL');
+                    document.body.innerHTML = '<div style="padding: 50px; text-align: center;"><h1>No Exam Specified</h1><p>This tab will close in 3 seconds...</p></div>';
+                    setTimeout(() => window.close(), 3000);
+                    return;
+                }
+                
+                const exams = Storage.getAllExams();
+                console.log('All exams:', exams);
+                
+                const exam = exams.find(e => e.id === examId);
+                console.log('Found exam:', exam);
+                
+                if (!exam) {
+                    console.error('Exam not found with ID:', examId);
+                    document.body.innerHTML = '<div style="padding: 50px; text-align: center;"><h1>Exam Not Found</h1><p>This tab will close in 3 seconds...</p></div>';
+                    setTimeout(() => window.close(), 3000);
+                    return;
+                }
+                
+                if (!exam.interview || !exam.mains) {
+                    console.error('No final result data in exam:', exam);
+                    document.body.innerHTML = '<div style="padding: 50px; text-align: center;"><h1>Final Result Not Available</h1><p>Interview/Final result has not been published yet.</p><p>This tab will close in 5 seconds...</p></div>';
+                    setTimeout(() => window.close(), 5000);
+                    return;
+                }
+                
+                console.log('Final result data:', { mains: exam.mains, interview: exam.interview });
+                
+                // Populate data
+                document.getElementById('examName').textContent = exam.name;
+                
+                // Calculate totals
+                const mainsTotal = ResultCalculator.getMainsTotal(exam.mains);
+                const finalTotal = ResultCalculator.getFinalTotal(exam.mains, exam.interview);
+                const finalResult = ResultCalculator.getFinalResult(exam);
+                
+                console.log('Calculated results:', { mainsTotal, finalTotal, finalResult });
+                
+                // Show result list
+                const resultListDiv = document.getElementById('resultList');
+                
+                if (finalResult.passed) {
+                    resultListDiv.innerHTML = `
+                        <div class="selected-list">
+                            <h3>SELECTED CANDIDATES</h3>
+                            <table class="selected-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Roll Number</th>
+                                        <th>Name</th>
+                                        <th>Total Marks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>${finalResult.rank || 'N/A'}</strong></td>
+                                        <td><strong>${user.rollNumber || '2026UPSC011'}</strong></td>
+                                        <td><strong>${user.name || 'SHIVAM KRISHANA'}</strong></td>
+                                        <td><strong>${finalTotal} / 2025</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="congratulations">
+                                <h2>🎉 CONGRATULATIONS! 🎉</h2>
+                                <p><strong>All India Rank: ${finalResult.rank || 'To be announced'}</strong></p>
+                                <p>You have been recommended for appointment to the Indian Administrative Service/ 
+                                Indian Foreign Service/ Indian Police Service and other Central Services.</p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultListDiv.innerHTML = `
+                        <div class="not-selected">
+                            <h3>RESULT STATUS</h3>
+                            <p class="status-message">Roll Number <strong>${user.rollNumber || '2026UPSC011'}</strong> - <strong>${user.name || 'SHIVAM KRISHANA'}</strong></p>
+                            <div class="not-qualified-box">
+                                <h2>NOT QUALIFIED</h2>
+                                <p>Your Total Score: <strong>${finalTotal} / 2025</strong></p>
+                                <p class="encouragement">Keep preparing! All the best for next attempt.</p>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                // Populate detailed marks
+                const marksBody = document.getElementById('marksTableBody');
+                const mainsMaxTotal = exam.mains.papers.filter(p => !p.isQualifying).reduce((sum, p) => sum + p.total, 0);
+                
+                marksBody.innerHTML = `
+                    <tr>
+                        <td>Written Examination (Merit Papers)</td>
+                        <td>${mainsTotal}</td>
+                        <td>1750</td>
+                    </tr>
+                    <tr>
+                        <td>Personality Test (Interview)</td>
+                        <td>${exam.interview.score}</td>
+                        <td>${exam.interview.total}</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>GRAND TOTAL</strong></td>
+                        <td><strong>${finalTotal}</strong></td>
+                        <td><strong>2025</strong></td>
+                    </tr>
+                `;
+                
+                console.log('Final result page loaded successfully');
+                
+            } catch (error) {
+                console.error('Error loading final result:', error);
+                document.body.innerHTML = `
+                    <div style="padding: 50px; text-align: center;">
+                        <h1>Error Loading Final Result</h1>
+                        <p style="color: red; font-weight: bold;">${error.message}</p>
+                        <p>Please check:</p>
+                        <ul style="text-align: left; display: inline-block;">
+                            <li>Have you published Final results as admin?</li>
+                            <li>Did you qualify Prelims and Mains?</li>
+                            <li>Check browser console (F12) for details</li>
+                        </ul>
+                        <br><br>
+                        <button onclick="window.close()" style="padding: 10px 20px; margin-top: 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                            Close Tab
+                        </button>
                     </div>
-                </div>
-            `;
-        } else {
-            resultListDiv.innerHTML = `
-                <div class="not-selected">
-                    <h3>RESULT STATUS</h3>
-                    <p class="status-message">Roll Number <strong>${user.rollNumber}</strong> - <strong>${user.name}</strong></p>
-                    <div class="not-qualified-box">
-                        <h2>NOT QUALIFIED</h2>
-                        <p>Your Total Score: <strong>${finalTotal} / 2025</strong></p>
-                        <p class="encouragement">Keep preparing! All the best for next attempt.</p>
-                    </div>
-                </div>
-            `;
-        }
-        
-        // Populate detailed marks
-        const marksBody = document.getElementById('marksTableBody');
-        const mainsMaxTotal = exam.mains.papers.filter(p => !p.isQualifying).reduce((sum, p) => sum + p.total, 0);
-        
-        marksBody.innerHTML = `
-            <tr>
-                <td>Written Examination (Merit Papers)</td>
-                <td>${mainsTotal}</td>
-                <td>1750</td>
-            </tr>
-            <tr>
-                <td>Personality Test (Interview)</td>
-                <td>${exam.interview.score}</td>
-                <td>${exam.interview.total}</td>
-            </tr>
-            <tr class="total-row">
-                <td><strong>GRAND TOTAL</strong></td>
-                <td><strong>${finalTotal}</strong></td>
-                <td><strong>2025</strong></td>
-            </tr>
-        `;
+                `;
+            }
+        });
         
         function goBack() {
-            window.location.href = 'candidate.html';
+            window.close();
         }
         
         function downloadPDF() {
