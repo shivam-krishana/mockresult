@@ -106,15 +106,16 @@ document.addEventListener('DOMContentLoaded', function() {
             resultLinks += `
                 <div class="result-link-item">
                     <div class="result-info">
-                        <h4>📄 Final Result (Written + Interview)</h4>
+                        <h4>🎯 Final Result</h4>
                         <p class="status ${finalResult.passed ? 'qualified' : 'not-qualified'}">
                             ${finalResult.passed ? 'QUALIFIED' : 'NOT QUALIFIED'}
                         </p>
                         <p class="marks">Total: ${finalResult.total} / 2025</p>
+                        ${finalResult.rank ? `<p class="marks">🏆 All India Rank: ${finalResult.rank}</p>` : ''}
                     </div>
-                    <a href="final_result.html?exam=${exam.id}" class="btn-view">
-                        View Final Result
-                    </a>
+                    <button class="btn-view" onclick="window.location.href='final_result.html?exam=${exam.id}'">
+                        📋 View Final Result
+                    </button>
                 </div>
             `;
         } else if (published.final && !prelimsPassed) {
