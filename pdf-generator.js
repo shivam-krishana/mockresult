@@ -118,11 +118,18 @@ const PDFGenerator = {
                 doc.text('Status', 160, y + 7);
                 y += 10;
                 
-                // Paper rows
-                const paper1 = exam.prelims.paper1;
-                const paper2 = exam.prelims.paper2;
+                // Paper rows - handle both old (paper1/paper2) and new (csat1/csat2) structure
+                const paper1 = exam.prelims.paper1 || exam.prelims.csat1;
+                const paper2 = exam.prelims.paper2 || exam.prelims.csat2;
+                
+                // Add name if missing (for new structure)
+                if (!paper1.name) paper1.name = 'General Studies (CSAT 1)';
+                if (!paper2.name) paper2.name = 'Aptitude (CSAT 2)';
+                if (!paper1.qualifying) paper1.qualifying = 0;
+                if (!paper2.qualifying) paper2.qualifying = 33;
+                
                 const paper1Passed = paper1.score >= paper1.qualifying;
-                const paper2Passed = paper2.score >= paper2.qualifying;
+                const paper2Passed = (paper2.score / paper2.total * 100) >= paper2.qualifying; // CSAT2 uses percentage
                 
                 // Paper 1
                 doc.setDrawColor(220, 220, 220);
