@@ -77,15 +77,15 @@
             
             if (!user) {
                 console.error('No user logged in');
-                alert('Please login first');
-                window.location.href = 'index.html';
+                alert('Please login first. This tab will close.');
+                window.close();
                 throw new Error('No user');
             }
             
             if (!examId) {
                 console.error('No exam ID in URL');
-                alert('No exam specified');
-                window.location.href = 'candidate.html';
+                alert('No exam specified. This tab will close.');
+                window.close();
                 throw new Error('No exam ID');
             }
             
@@ -97,15 +97,15 @@
             
             if (!exam) {
                 console.error('Exam not found with ID:', examId);
-                alert('Exam not found. Returning to dashboard.');
-                window.location.href = 'candidate.html';
+                alert('Exam not found. This tab will close.');
+                window.close();
                 throw new Error('Exam not found');
             }
             
             if (!exam.prelims) {
                 console.error('No prelims data in exam:', exam);
-                alert('Prelims data not available for this exam.');
-                window.location.href = 'candidate.html';
+                alert('Prelims data not available for this exam. This tab will close.');
+                window.close();
                 throw new Error('No prelims data');
             }
             

@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <p class="marks">Total: ${ResultCalculator.getPrelimsTotal(exam.prelims)} / 
                            ${exam.prelims.paper1.total + exam.prelims.paper2.total}</p>
                     </div>
-                    <button class="btn-view" onclick="window.location.href='prelims_result.html?exam=${exam.id}'">
+                    <button class="btn-view" onclick="window.open('prelims_result.html?exam=${exam.id}', '_blank')">
                         📋 View Prelims Result
                     </button>
                 </div>
@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         </p>
                         <p class="marks">Merit Papers: ${ResultCalculator.getMainsTotal(exam.mains)} / 1750</p>
                     </div>
-                    <button class="btn-view" onclick="window.location.href='mains_result.html?exam=${exam.id}'">
+                    <button class="btn-view" onclick="window.open('mains_result.html?exam=${exam.id}', '_blank')">
                         📋 View Mains Result
                     </button>
                 </div>
@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <p class="marks">Total: ${finalResult.total} / 2025</p>
                         ${finalResult.rank ? `<p class="marks">🏆 All India Rank: ${finalResult.rank}</p>` : ''}
                     </div>
-                    <button class="btn-view" onclick="window.location.href='final_result.html?exam=${exam.id}'">
+                    <button class="btn-view" onclick="window.open('final_result.html?exam=${exam.id}', '_blank')">
                         📋 View Final Result
                     </button>
                 </div>
