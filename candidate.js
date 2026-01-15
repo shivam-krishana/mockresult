@@ -17,6 +17,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Load published exams
     loadResults();
     
+    // Initialize charts
+    initializeCharts();
+    
     function loadResults() {
         const allExams = Storage.getAllExams();
         
@@ -42,9 +45,15 @@ document.addEventListener('DOMContentLoaded', function() {
     
     function createExamResultCard(exam) {
         const published = exam.published || { prelims: false, mains: false, final: false };
+        const prelimsPassed = ResultCalculator.isPrelimsPassed(exam.prelims);
         const prelimsStatus = ResultCalculator.getPrelimsStatus(exam.prelims);
-        const mainsStatus = ResultCalculator.getMainsStatus(exam.mains);
-        const finalResult = ResultCalculator.getFinalResult(exam);
+        
+        // If prelims not passed, can't proceed to mains/final
+        const canViewMains = prelimsPassed && published.mains;
+        const canViewFinal = prelimsPassed && published.final;
+        
+        const mainsStatus = canViewMains ? ResultCalculator.getMainsStatus(exam.mains) : 'Not Eligible';
+        const finalResult = canViewFinal ? ResultCalculator.getFinalResult(exam) : { passed: false, total: 0 };
         
         let resultLinks = '';
         
@@ -66,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function() {
             `;
         }
         
-        if (published.mains) {
+        if (canViewMains) {
             resultLinks += `
                 <div class="result-link-item">
                     <div class="result-info">
@@ -81,9 +90,19 @@ document.addEventListener('DOMContentLoaded', function() {
                     </a>
                 </div>
             `;
+        } else if (published.mains && !prelimsPassed) {
+            resultLinks += `
+                <div class="result-link-item disabled">
+                    <div class="result-info">
+                        <h4>📄 Mains Result</h4>
+                        <p class="status not-qualified">Not Eligible</p>
+                        <p class="marks">Did not qualify Prelims</p>
+                    </div>
+                </div>
+            `;
         }
         
-        if (published.final) {
+        if (canViewFinal) {
             resultLinks += `
                 <div class="result-link-item">
                     <div class="result-info">
@@ -96,6 +115,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     <a href="final_result.html?exam=${exam.id}" class="btn-view" target="_blank">
                         View Final Result
                     </a>
+                </div>
+            `;
+        } else if (published.final && !prelimsPassed) {
+            resultLinks += `
+                <div class="result-link-item disabled">
+                    <div class="result-info">
+                        <h4>📄 Final Result</h4>
+                        <p class="status not-qualified">Not Eligible</p>
+                        <p class="marks">Did not qualify Prelims</p>
+                    </div>
                 </div>
             `;
         }
@@ -115,5 +144,179 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
             </div>
         `;
+    }
+    
+    function initializeCharts() {
+        const exams = Storage.getAllExams();
+        
+        if (exams.length === 0) {
+            return;
+        }
+        
+        // Filter exams with published prelims
+        const publishedExams = exams.filter(e => e.published && e.published.prelims);
+        
+        if (publishedExams.length === 0) {
+            return;
+        }
+        
+        // Sort by date
+        publishedExams.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+        
+        // Chart 1: Prelims Performance (Paper 1 and Paper 2)
+        createPrelimsChart(publishedExams);
+        
+        // Chart 2: Overall Performance (Mains, Interview, Total)
+        createOverallChart(publishedExams);
+    }
+    
+    function createPrelimsChart(exams) {
+        const labels = exams.map(e => e.name);
+        const paper1Data = exams.map(e => e.prelims.paper1.score);
+        const paper2Data = exams.map(e => e.prelims.paper2.score);
+        
+        const ctx = document.getElementById('prelimsChart');
+        if (!ctx) return;
+        
+        new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'CSAT 1 (General Studies)',
+                        data: paper1Data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'CSAT 2 (Aptitude)',
+                        data: paper2Data,
+                        borderColor: '#764ba2',
+                        backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    },
+                    title: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 200,
+                        title: {
+                            display: true,
+                            text: 'Marks (out of 200)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Mock Exam'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function createOverallChart(exams) {
+        const labels = exams.map(e => e.name);
+        
+        // Only include data for exams where candidate qualified prelims
+        const mainsData = exams.map(e => {
+            const prelimsPassed = ResultCalculator.isPrelimsPassed(e.prelims);
+            const mainsPublished = e.published && e.published.mains;
+            return (prelimsPassed && mainsPublished) ? ResultCalculator.getMainsTotal(e.mains) : 0;
+        });
+        
+        const interviewData = exams.map(e => {
+            const prelimsPassed = ResultCalculator.isPrelimsPassed(e.prelims);
+            const finalPublished = e.published && e.published.final;
+            return (prelimsPassed && finalPublished) ? e.interview.score : 0;
+        });
+        
+        const totalData = exams.map((e, idx) => {
+            return mainsData[idx] + interviewData[idx];
+        });
+        
+        const ctx = document.getElementById('overallChart');
+        if (!ctx) return;
+        
+        new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Mains (Merit Papers)',
+                        data: mainsData,
+                        borderColor: '#28a745',
+                        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Interview',
+                        data: interviewData,
+                        borderColor: '#ffc107',
+                        backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Grand Total',
+                        data: totalData,
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        borderWidth: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    },
+                    title: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 2025,
+                        title: {
+                            display: true,
+                            text: 'Marks'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Mock Exam'
+                        }
+                    }
+                }
+            }
+        });
     }
 });

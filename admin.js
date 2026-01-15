@@ -52,13 +52,16 @@ document.addEventListener('DOMContentLoaded', function() {
         const mainsPapers = [];
         document.querySelectorAll('.mains-paper-item').forEach(paperDiv => {
             const paperId = paperDiv.dataset.paperId;
+            const isQualCheckbox = document.getElementById(`mains_${paperId}_isqual`);
+            const isQualifying = isQualCheckbox.type === 'checkbox' ? isQualCheckbox.checked : isQualCheckbox.value === 'true';
+            
             mainsPapers.push({
                 name: document.getElementById(`mains_${paperId}_name`).value,
                 score: parseFloat(document.getElementById(`mains_${paperId}_score`).value),
                 total: parseFloat(document.getElementById(`mains_${paperId}_total`).value),
                 qualifying: document.getElementById(`mains_${paperId}_qual`) ? 
-                           parseFloat(document.getElementById(`mains_${paperId}_qual`).value) : 0,
-                isQualifying: document.getElementById(`mains_${paperId}_isqual`).checked
+                           parseFloat(document.getElementById(`mains_${paperId}_qual`).value || 0) : 0,
+                isQualifying: isQualifying
             });
         });
         
@@ -194,10 +197,13 @@ function addMainsPaper(defaultName = '', defaultTotal = 250, defaultQualifying =
     paperDiv.className = 'paper-group mains-paper-item';
     paperDiv.dataset.paperId = paperId;
     
+    // Only show qualifying checkbox for custom papers (not the default 9)
+    const showQualifyingCheckbox = !defaultName || mainsPaperCount > 9;
+    
     paperDiv.innerHTML = `
         <div class="paper-header">
-            <input type="text" id="mains_${paperId}_name" value="${defaultName}" placeholder="Paper Name" required class="paper-name-input">
-            <button type="button" onclick="removeMainsPaper(this)" class="btn-remove">Remove</button>
+            <input type="text" id="mains_${paperId}_name" value="${defaultName}" placeholder="Paper Name" required class="paper-name-input" ${defaultName ? 'readonly' : ''}>
+            ${!defaultName ? '<button type="button" onclick="removeMainsPaper(this)" class="btn-remove">Remove</button>' : ''}
         </div>
         <div class="form-row">
             <div class="form-group">
@@ -206,20 +212,23 @@ function addMainsPaper(defaultName = '', defaultTotal = 250, defaultQualifying =
             </div>
             <div class="form-group">
                 <label>Out of Total</label>
-                <input type="number" id="mains_${paperId}_total" step="0.01" value="${defaultTotal}" required>
+                <input type="number" id="mains_${paperId}_total" step="0.01" value="${defaultTotal}" required ${defaultName ? 'readonly' : ''}>
             </div>
             <div class="form-group ${defaultQualifying ? '' : 'hidden'}" id="mains_${paperId}_qual_group">
                 <label>Qualifying Marks (Minimum 25%)</label>
-                <input type="number" id="mains_${paperId}_qual" step="0.01" value="${defaultQualValue}">
+                <input type="number" id="mains_${paperId}_qual" step="0.01" value="${defaultQualValue}" ${defaultQualifying ? '' : 'readonly'}>
             </div>
         </div>
+        ${showQualifyingCheckbox ? `
         <div class="checkbox-group">
             <label>
                 <input type="checkbox" id="mains_${paperId}_isqual" ${defaultQualifying ? 'checked' : ''} 
                        onchange="toggleQualifying('${paperId}')">
                 This is a qualifying paper (not counted in merit total)
             </label>
-        </div>
+        </div>` : `
+        <input type="hidden" id="mains_${paperId}_isqual" ${defaultQualifying ? 'checked' : ''} value="${defaultQualifying}">
+        `}
     `;
     
     mainsPapersDiv.appendChild(paperDiv);
