@@ -121,45 +121,26 @@ document.addEventListener('DOMContentLoaded', function() {
     
     function loadExams() {
         allExams = Storage.getAllExams();
-        filteredExams = [...allExams];
         
         // Sort by creation date (newest first)
-        filteredExams.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        
-        // Update dropdown
-        updateFilterDropdown();
-        
-        // Update count
-        document.getElementById('examCount').textContent = `${filteredExams.length} exam(s)`;
+        allExams.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         
         // Render current page
         renderCurrentPage();
     }
     
-    function updateFilterDropdown() {
-        const filterSelect = document.getElementById('examFilter');
-        filterSelect.innerHTML = '<option value="all">Show All Exams</option>';
-        
-        allExams.forEach(exam => {
-            const option = document.createElement('option');
-            option.value = exam.id;
-            option.textContent = exam.name;
-            filterSelect.appendChild(option);
-        });
-    }
-    
     function renderCurrentPage() {
-        if (filteredExams.length === 0) {
+        if (allExams.length === 0) {
             examsList.innerHTML = '<div class="no-results"><p>No mock exams created yet.</p></div>';
             document.getElementById('pagination').innerHTML = '';
             return;
         }
         
         // Calculate pagination
-        const totalPages = Math.ceil(filteredExams.length / itemsPerPage);
+        const totalPages = Math.ceil(allExams.length / itemsPerPage);
         const startIndex = (currentPage - 1) * itemsPerPage;
         const endIndex = startIndex + itemsPerPage;
-        const pageExams = filteredExams.slice(startIndex, endIndex);
+        const pageExams = allExams.slice(startIndex, endIndex);
         
         // Render exams
         examsList.innerHTML = pageExams.map(exam => createExamCard(exam)).join('');
@@ -181,7 +162,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 ← Previous
             </button>
             <div class="page-info">
-                Page ${currentPage} of ${totalPages}
+                Page ${currentPage} of ${totalPages} (${allExams.length} total exams)
             </div>
             <button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>
                 Next →
@@ -191,29 +172,13 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Make function global
     window.goToPage = function(page) {
-        const totalPages = Math.ceil(filteredExams.length / itemsPerPage);
+        const totalPages = Math.ceil(allExams.length / itemsPerPage);
         if (page < 1 || page > totalPages) return;
         currentPage = page;
         renderCurrentPage();
         // Scroll to top
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    
-    // Filter dropdown handler
-    document.getElementById('examFilter').addEventListener('change', function(e) {
-        const selectedId = e.target.value;
-        
-        if (selectedId === 'all') {
-            filteredExams = [...allExams];
-        } else {
-            filteredExams = allExams.filter(exam => exam.id === selectedId);
-        }
-        
-        filteredExams.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        document.getElementById('examCount').textContent = `${filteredExams.length} exam(s)`;
-        currentPage = 1; // Reset to first page
-        renderCurrentPage();
-    });
     
     // Use event delegation - add listeners ONCE to parent element
     examsList.addEventListener('click', function(e) {
