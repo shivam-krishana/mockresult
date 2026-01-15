@@ -177,8 +177,9 @@ document.addEventListener('DOMContentLoaded', async function() {
             
             publishedExams.forEach(exam => {
                 prelimsLabels.push(exam.name);
-                csat1Data.push(exam.prelims.csat1.score);
-                csat2Data.push(exam.prelims.csat2.score);
+                // Handle missing data as 0
+                csat1Data.push(exam.prelims?.csat1?.score || 0);
+                csat2Data.push(exam.prelims?.csat2?.score || 0);
             });
             
             // Create Prelims Chart
@@ -236,27 +237,27 @@ document.addEventListener('DOMContentLoaded', async function() {
             publishedExams.forEach(exam => {
                 overallLabels.push(exam.name);
                 
-                // Mains Total (merit papers only)
+                // Mains Total (merit papers only) - use 0 if not available
                 if (exam.mains && exam.mains.published) {
                     const mainsTotal = FirebaseStorage.getMainsMeritTotal(exam);
-                    mainsData.push(mainsTotal);
+                    mainsData.push(mainsTotal || 0);
                 } else {
-                    mainsData.push(null);
+                    mainsData.push(0); // Changed from null to 0
                 }
                 
-                // Interview
+                // Interview - use 0 if not available
                 if (exam.interview && exam.interview.published) {
-                    interviewData.push(exam.interview.score);
+                    interviewData.push(exam.interview.score || 0);
                 } else {
-                    interviewData.push(null);
+                    interviewData.push(0); // Changed from null to 0
                 }
                 
-                // Grand Total
+                // Grand Total - use 0 if not available
                 if (exam.interview && exam.interview.published && exam.mains && exam.mains.published) {
                     const finalResult = FirebaseStorage.getFinalResult(exam);
-                    grandTotalData.push(finalResult.grandTotal);
+                    grandTotalData.push(finalResult.grandTotal || 0);
                 } else {
-                    grandTotalData.push(null);
+                    grandTotalData.push(0); // Changed from null to 0
                 }
             });
             
@@ -317,7 +318,3 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 });
-
-function logout() {
-    Auth.logout();
-}
