@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - UPSC Mock Results</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <nav class="navbar">
+            <div class="nav-content">
+                <h1>UPSC Mock Results - Admin Panel</h1>
+                <div class="nav-actions">
+                    <span class="user-name">Admin</span>
+                    <button onclick="logout()" class="btn-secondary">Logout</button>
+                </div>
+            </div>
+        </nav>
+        
+        <div class="main-content">
+            <div class="content-wrapper">
+                <div class="section">
+                    <div class="section-header">
+                        <h2>Create New Mock Exam</h2>
+                    </div>
+                    
+                    <form id="examForm" class="exam-form">
+                        <div class="form-group">
+                            <label for="examName">Exam Name</label>
+                            <input type="text" id="examName" placeholder="e.g., Mock Cycle 3" required>
+                        </div>
+                        
+                        <div class="exam-section">
+                            <h3>Prelims</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="prelimsScore">Score Obtained</label>
+                                    <input type="number" id="prelimsScore" step="0.01" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="prelimsCutoff">Cutoff / Qualifying Marks</label>
+                                    <input type="number" id="prelimsCutoff" step="0.01" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="exam-section">
+                            <h3>Mains (Optional: Philosophy)</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="mainsScore">Score Obtained</label>
+                                    <input type="number" id="mainsScore" step="0.01" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="mainsCutoff">Cutoff / Qualifying Marks</label>
+                                    <input type="number" id="mainsCutoff" step="0.01" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="exam-section">
+                            <h3>Interview</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="interviewScore">Score Obtained</label>
+                                    <input type="number" id="interviewScore" step="0.01" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="interviewCutoff">Cutoff / Qualifying Marks</label>
+                                    <input type="number" id="interviewCutoff" step="0.01" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary">Create Exam</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="section">
+                    <div class="section-header">
+                        <h2>Manage Mock Exams</h2>
+                    </div>
+                    
+                    <div id="examsList" class="exams-list">
+                        <!-- Exams will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="storage.js"></script>
+    <script src="auth.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>

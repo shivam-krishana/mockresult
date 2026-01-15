@@ -1,0 +1,70 @@
+// Authentication logic
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if already logged in
+    if (Auth.isLoggedIn()) {
+        const user = Auth.getUser();
+        if (user.role === 'admin') {
+            window.location.href = 'admin.html';
+        } else if (user.role === 'candidate') {
+            window.location.href = 'candidate.html';
+        }
+        return;
+    }
+    
+    const loginForm = document.getElementById('loginForm');
+    const errorMessage = document.getElementById('errorMessage');
+    
+    loginForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const role = document.getElementById('role').value;
+        
+        // Validate credentials (client-side validation as per requirements)
+        let isValid = false;
+        let user = null;
+        
+        if (role === 'candidate') {
+            // Candidate login: SHIVAM KRISHANA / 9469151600
+            if (username === 'SHIVAM KRISHANA' && password === '9469151600') {
+                isValid = true;
+                user = {
+                    username: 'SHIVAM KRISHANA',
+                    role: 'candidate',
+                    loginTime: new Date().toISOString()
+                };
+            }
+        } else if (role === 'admin') {
+            // Admin login: admin / 9469151600
+            if (username === 'admin' && password === '9469151600') {
+                isValid = true;
+                user = {
+                    username: 'admin',
+                    role: 'admin',
+                    loginTime: new Date().toISOString()
+                };
+            }
+        }
+        
+        if (isValid && user) {
+            // Store user in localStorage
+            Auth.setUser(user);
+            
+            // Redirect based on role
+            if (role === 'admin') {
+                window.location.href = 'admin.html';
+            } else {
+                window.location.href = 'candidate.html';
+            }
+        } else {
+            errorMessage.textContent = 'Invalid username, password, or role combination. Please try again.';
+        }
+    });
+});
+
+// Logout function (used in other pages)
+function logout() {
+    Auth.logout();
+    window.location.href = 'index.html';
+}
