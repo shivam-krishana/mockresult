@@ -358,8 +358,11 @@ async function openMainsModal(examId) {
             };
         });
         
+        // Get cutoff
+        const cutoff = parseFloat(document.getElementById('mains_cutoff').value);
+        
         try {
-            await FirebaseStorage.updateMains(examId, { papers });
+            await FirebaseStorage.updateMains(examId, { papers, cutoff });
             closeMainsModal();
             await loadExams(); // Use loadExams() instead of custom event
             alert('Mains data added! Publish Mains result, then you can add Interview data.');
@@ -372,6 +375,23 @@ async function openMainsModal(examId) {
     // Clear and populate mains papers
     const mainsPapersDiv = document.getElementById('mainsPapers');
     mainsPapersDiv.innerHTML = '';
+    
+    // Add cutoff field first
+    const cutoffDiv = document.createElement('div');
+    cutoffDiv.className = 'paper-group';
+    cutoffDiv.innerHTML = `
+        <div class="paper-header">
+            <strong>Mains Merit Cutoff</strong>
+            <p style="font-size: 13px; color: #666; margin: 5px 0 0 0;">Total merit marks cutoff (out of 1750). Default: 875 (50%)</p>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Cutoff Marks (Minimum Merit Total Required)</label>
+                <input type="number" id="mains_cutoff" step="0.01" min="0" max="1750" value="875" required>
+            </div>
+        </div>
+    `;
+    mainsPapersDiv.appendChild(cutoffDiv);
     
     // Add all 9 papers
     defaultPapers.forEach((paper, index) => {

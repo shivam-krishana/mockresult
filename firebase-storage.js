@@ -96,9 +96,41 @@ const FirebaseStorage = {
    */
   async publishPrelims(examId) {
     try {
-      await db.collection('exams').doc(examId).update({
-        'prelims.published': true
-      });
+      // Get exam to check if qualified
+      const exam = await this.getExam(examId);
+      const isQualified = this.isPrelimQualified(exam);
+      
+      // If not qualified, set mains and interview to zeros
+      if (!isQualified) {
+        await db.collection('exams').doc(examId).update({
+          'prelims.published': true,
+          mains: {
+            published: false,
+            cutoff: 875, // 50% of 1750
+            papers: [
+              { name: 'Paper A - Indian Language (Qualifying)', score: 0, total: 300, qualifying: 75, isQualifying: true },
+              { name: 'Paper B - English (Qualifying)', score: 0, total: 300, qualifying: 75, isQualifying: true },
+              { name: 'Paper I - Essay', score: 0, total: 250, qualifying: 0, isQualifying: false },
+              { name: 'Paper II - GS I (History, Society, Geography)', score: 0, total: 250, qualifying: 0, isQualifying: false },
+              { name: 'Paper III - GS II (Polity, Governance, IR)', score: 0, total: 250, qualifying: 0, isQualifying: false },
+              { name: 'Paper IV - GS III (Economy, Science, Security)', score: 0, total: 250, qualifying: 0, isQualifying: false },
+              { name: 'Paper V - GS IV (Ethics, Integrity, Aptitude)', score: 0, total: 250, qualifying: 0, isQualifying: false },
+              { name: 'Paper VI - Philosophy Paper I', score: 0, total: 250, qualifying: 0, isQualifying: false },
+              { name: 'Paper VII - Philosophy Paper II', score: 0, total: 250, qualifying: 0, isQualifying: false }
+            ]
+          },
+          interview: {
+            published: false,
+            score: 0,
+            total: 275
+          }
+        });
+      } else {
+        await db.collection('exams').doc(examId).update({
+          'prelims.published': true
+        });
+      }
+      
       console.log('✅ Prelims published');
     } catch (error) {
       console.error('Error publishing prelims:', error);
@@ -109,7 +141,7 @@ const FirebaseStorage = {
   /**
    * Update mains data
    * @param {string} examId - The exam ID
-   * @param {Object} mainsData - Mains papers scores
+   * @param {Object} mainsData - Mains papers scores and cutoff
    * @returns {Promise<void>}
    */
   async updateMains(examId, mainsData) {
@@ -117,6 +149,7 @@ const FirebaseStorage = {
       // Create the full mains structure
       const mainsStructure = {
         published: false,
+        cutoff: mainsData.cutoff || 875, // Default 50% of 1750 merit marks
         papers: mainsData.papers
       };
       
@@ -137,9 +170,26 @@ const FirebaseStorage = {
    */
   async publishMains(examId) {
     try {
-      await db.collection('exams').doc(examId).update({
-        'mains.published': true
-      });
+      // Get exam to check if qualified
+      const exam = await this.getExam(examId);
+      const isQualified = this.isMainsQualified(exam);
+      
+      // If not qualified, set interview to zero
+      if (!isQualified) {
+        await db.collection('exams').doc(examId).update({
+          'mains.published': true,
+          interview: {
+            published: false,
+            score: 0,
+            total: 275
+          }
+        });
+      } else {
+        await db.collection('exams').doc(examId).update({
+          'mains.published': true
+        });
+      }
+      
       console.log('✅ Mains published');
     } catch (error) {
       console.error('Error publishing mains:', error);
@@ -221,7 +271,9 @@ const FirebaseStorage = {
    * Check if mains is qualified
    */
   isMainsQualified(exam) {
-    // Check both qualifying papers
+    if (!exam.mains || !exam.mains.papers) return false;
+    
+    // Check both qualifying papers (25% minimum)
     const paper1 = exam.mains.papers[0]; // Indian Language
     const paper2 = exam.mains.papers[1]; // English
     
@@ -231,7 +283,12 @@ const FirebaseStorage = {
     const paper1Qualified = paper1Percentage >= 25;
     const paper2Qualified = paper2Percentage >= 25;
     
-    return paper1Qualified && paper2Qualified;
+    // Check merit total against cutoff
+    const meritTotal = this.getMainsMeritTotal(exam);
+    const cutoff = exam.mains.cutoff || 875; // Default 50% of 1750
+    const cutoffPassed = meritTotal >= cutoff;
+    
+    return paper1Qualified && paper2Qualified && cutoffPassed;
   },
 
   /**

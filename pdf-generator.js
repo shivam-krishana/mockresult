@@ -717,3 +717,16 @@ const PDFGenerator = {
         }, 500);
     }
 };
+
+// Expose functions globally for easy access
+window.generatePrelimsPDF = function(exam) {
+    PDFGenerator.generatePrelimsPDF(exam);
+};
+
+window.generateMainsPDF = function(exam) {
+    PDFGenerator.generateMainsPDF(exam);
+};
+
+window.generateFinalPDF = function(exam) {
+    PDFGenerator.generateFinalPDF(exam);
+};
