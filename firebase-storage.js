@@ -313,6 +313,7 @@ const FirebaseStorage = {
     
     let rank = null;
     let status = 'Not Qualified';
+    let passed = false;
     
     if (grandTotal >= 1000) {
       if (grandTotal >= 1080) {
@@ -323,6 +324,7 @@ const FirebaseStorage = {
         rank = Math.round(100 - ((grandTotal - 1000) / 80) * 99);
       }
       status = 'Qualified';
+      passed = true;
     }
     
     return {
@@ -330,7 +332,8 @@ const FirebaseStorage = {
       interview,
       grandTotal,
       rank,
-      status
+      status,
+      passed
     };
   },
 
