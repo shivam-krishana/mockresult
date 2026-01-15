@@ -297,31 +297,53 @@ const PDFGenerator = {
         container.innerHTML = htmlContent;
         container.style.position = 'absolute';
         container.style.left = '-9999px';
+        container.style.width = '210mm'; // A4 width
+        container.style.padding = '20px';
         document.body.appendChild(container);
         
         const opt = {
-            margin: 15,
+            margin: [10, 10, 10, 10],
             filename: filename,
             image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            html2canvas: { 
+                scale: 2, 
+                useCORS: true,
+                logging: false,
+                letterRendering: true
+            },
+            jsPDF: { 
+                unit: 'mm', 
+                format: 'a4', 
+                orientation: 'portrait',
+                compress: true
+            },
+            pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
         };
         
-        // Generate PDF and open in new tab
-        html2pdf().set(opt).from(container).outputPdf('blob').then(function(pdfBlob) {
-            // Clean up temporary container
-            document.body.removeChild(container);
-            
-            // Create blob URL and open in new tab
-            const pdfUrl = URL.createObjectURL(pdfBlob);
-            window.open(pdfUrl, '_blank');
-            
-            // Clean up blob URL after a delay
-            setTimeout(() => URL.revokeObjectURL(pdfUrl), 100);
-        }).catch(function(error) {
-            console.error('PDF generation error:', error);
-            document.body.removeChild(container);
-            alert('Error generating PDF. Please try again.');
-        });
+        // Generate PDF and open in new tab - with proper async handling
+        html2pdf()
+            .set(opt)
+            .from(container)
+            .toPdf()
+            .get('pdf')
+            .then(function(pdf) {
+                // Open in new window
+                const blob = pdf.output('blob');
+                const url = URL.createObjectURL(blob);
+                window.open(url, '_blank');
+                
+                // Clean up after delay
+                setTimeout(() => {
+                    document.body.removeChild(container);
+                    URL.revokeObjectURL(url);
+                }, 1000);
+            })
+            .catch(function(error) {
+                console.error('PDF generation error:', error);
+                if (document.body.contains(container)) {
+                    document.body.removeChild(container);
+                }
+                alert('Error generating PDF. Please try again.\nError: ' + error.message);
+            });
     }
 };
