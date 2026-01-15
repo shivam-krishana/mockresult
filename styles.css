@@ -365,16 +365,57 @@ body {
 }
 
 .result-card {
+    background: white;
     border: 2px solid #e0e0e0;
     border-radius: 8px;
     padding: 25px;
+    margin-bottom: 20px;
     transition: all 0.3s;
-    cursor: pointer;
 }
 
 .result-card:hover {
     border-color: #667eea;
     box-shadow: 0 5px 20px rgba(102, 126, 234, 0.2);
+}
+
+.result-card h3 {
+    color: #2c3e50;
+    font-size: 22px;
+    margin-bottom: 20px;
+    font-weight: 600;
+}
+
+.result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.result-actions button {
+    flex: 1;
+    min-width: 180px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 500;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.result-actions .btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.result-actions .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
 }
 
 .result-card-header {
