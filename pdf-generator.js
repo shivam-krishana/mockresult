@@ -34,8 +34,21 @@ const PDFGenerator = {
     },
     
     // Generate Prelims PDF - Professional Design
-    generatePrelimsPDF(exam, user) {
+    generatePrelimsPDF(exam, user = null) {
         this.showLoading('Creating Prelims Result PDF...');
+        
+        // Get user from Auth if not provided
+        if (!user && typeof Auth !== 'undefined') {
+            user = Auth.getUser();
+        }
+        
+        // Default user if still null
+        if (!user) {
+            user = {
+                rollNumber: '2026UPSC011',
+                name: 'SHIVAM KRISHANA'
+            };
+        }
         
         setTimeout(() => {
             try {

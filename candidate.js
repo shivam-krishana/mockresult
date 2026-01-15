@@ -138,17 +138,20 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Make result view functions global
     window.viewPrelimsResult = async function(examId) {
         const exam = await FirebaseStorage.getExam(examId);
-        generatePrelimsPDF(exam);
+        const user = Auth.getUser();
+        generatePrelimsPDF(exam, user);
     };
     
     window.viewMainsResult = async function(examId) {
         const exam = await FirebaseStorage.getExam(examId);
-        generateMainsPDF(exam);
+        const user = Auth.getUser();
+        generateMainsPDF(exam, user);
     };
     
     window.viewFinalResult = async function(examId) {
         const exam = await FirebaseStorage.getExam(examId);
-        generateFinalPDF(exam);
+        const user = Auth.getUser();
+        generateFinalPDF(exam, user);
     };
     
     async function initializeCharts() {
@@ -159,6 +162,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (publishedExams.length === 0) {
                 return;
             }
+            
+            // Sort exams by creation date (oldest to newest for chronological chart)
+            publishedExams.sort((a, b) => {
+                const dateA = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(a.createdAt);
+                const dateB = b.createdAt?.toDate ? b.createdAt.toDate() : new Date(b.createdAt);
+                return dateA - dateB; // Oldest first for charts
+            });
             
             // Prelims Chart Data
             const prelimsLabels = [];
