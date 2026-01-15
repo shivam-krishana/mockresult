@@ -911,18 +911,22 @@ body {
 .btn-view {
     padding: 10px 20px;
     background: #667eea;
-    color: white;
+    color: white !important;
     text-decoration: none;
     border-radius: 6px;
     font-weight: 600;
     font-size: 14px;
     transition: all 0.3s;
     white-space: nowrap;
+    display: inline-block;
+    cursor: pointer;
+    border: none;
 }
 
 .btn-view:hover {
     background: #5568d3;
     transform: translateY(-2px);
+    text-decoration: none;
 }
 
 .no-results-text {

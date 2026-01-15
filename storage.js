@@ -168,18 +168,33 @@ const ResultCalculator = {
                this.isMainsPassed(mains);
     },
     
-    // Get final result
+    // Get final result with rank calculation
     getFinalResult(exam) {
         const prelimsPassed = this.isPrelimsPassed(exam.prelims);
         const mainsPassed = this.isMainsPassed(exam.mains);
         const finalTotal = this.getFinalTotal(exam.mains, exam.interview);
         const finalPassed = prelimsPassed && mainsPassed && finalTotal >= 1000;
         
+        // Calculate rank based on total score
+        // Score range: 1000-1080 for top 100 ranks
+        // Formula: Rank = 101 - ((score - 1000) / 80 * 100)
+        let rank = null;
+        if (finalPassed && finalTotal >= 1000) {
+            if (finalTotal >= 1080) {
+                rank = 1; // Top rank
+            } else {
+                // Linear distribution: 1000 points = rank 100, 1080 points = rank 1
+                rank = Math.round(101 - ((finalTotal - 1000) / 80 * 100));
+                rank = Math.max(1, Math.min(100, rank)); // Ensure rank is between 1-100
+            }
+        }
+        
         return {
             passed: finalPassed,
             total: finalTotal,
             prelimsPassed,
             mainsPassed,
+            rank: rank,
             message: finalPassed ? 'Congratulations! You have qualified.' : 'Better luck next time'
         };
     }

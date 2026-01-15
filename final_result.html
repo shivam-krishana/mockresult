@@ -90,6 +90,7 @@
                     <table class="selected-table">
                         <thead>
                             <tr>
+                                <th>Rank</th>
                                 <th>Roll Number</th>
                                 <th>Name</th>
                                 <th>Total Marks</th>
@@ -97,6 +98,7 @@
                         </thead>
                         <tbody>
                             <tr>
+                                <td><strong>${finalResult.rank || 'N/A'}</strong></td>
                                 <td><strong>${user.rollNumber}</strong></td>
                                 <td><strong>${user.name}</strong></td>
                                 <td><strong>${finalTotal} / 2025</strong></td>
@@ -105,6 +107,7 @@
                     </table>
                     <div class="congratulations">
                         <h2>🎉 CONGRATULATIONS! 🎉</h2>
+                        <p><strong>All India Rank: ${finalResult.rank || 'To be announced'}</strong></p>
                         <p>You have been recommended for appointment to the Indian Administrative Service/ 
                         Indian Foreign Service/ Indian Police Service and other Central Services.</p>
                     </div>
@@ -152,9 +155,10 @@
         
         function downloadPDF() {
             const element = document.getElementById('pdfContent');
+            const fileName = `UPSC_Final_Result_${user.rollNumber}_Rank_${finalResult.rank || 'NA'}.pdf`;
             const opt = {
                 margin: 15,
-                filename: `UPSC_Final_Result_${user.rollNumber}.pdf`,
+                filename: fileName,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2 },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }

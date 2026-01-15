@@ -68,9 +68,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         <p class="marks">Total: ${ResultCalculator.getPrelimsTotal(exam.prelims)} / 
                            ${exam.prelims.paper1.total + exam.prelims.paper2.total}</p>
                     </div>
-                    <a href="prelims_result.html?exam=${exam.id}" class="btn-view">
-                        View Prelims Result
-                    </a>
+                    <button class="btn-view" onclick="window.location.href='prelims_result.html?exam=${exam.id}'">
+                        📋 View Prelims Result
+                    </button>
                 </div>
             `;
         }
@@ -85,9 +85,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         </p>
                         <p class="marks">Merit Papers: ${ResultCalculator.getMainsTotal(exam.mains)} / 1750</p>
                     </div>
-                    <a href="mains_result.html?exam=${exam.id}" class="btn-view">
-                        View Mains Result
-                    </a>
+                    <button class="btn-view" onclick="window.location.href='mains_result.html?exam=${exam.id}'">
+                        📋 View Mains Result
+                    </button>
                 </div>
             `;
         } else if (published.mains && !prelimsPassed) {
