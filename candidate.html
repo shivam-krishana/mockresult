@@ -25,10 +25,20 @@
                 <div class="section">
                     <div class="section-header">
                         <h2>Available Results</h2>
+                        <div class="header-controls">
+                            <select id="examFilter" class="exam-selector">
+                                <option value="all">Show All Exams</option>
+                            </select>
+                            <span id="examCount" class="exam-count"></span>
+                        </div>
                     </div>
                     
                     <div id="resultsContainer" class="results-container">
                         <!-- Results will be populated here -->
+                    </div>
+                    
+                    <div id="pagination" class="pagination">
+                        <!-- Pagination controls will appear here -->
                     </div>
                 </div>
                 

@@ -136,11 +136,21 @@
                 <div class="section">
                     <div class="section-header">
                         <h2>Manage Mock Exam Cycles</h2>
-                        <p class="info-text">Publish results stage by stage: Prelims → Mains → Final</p>
+                        <div class="header-controls">
+                            <select id="examFilter" class="exam-selector">
+                                <option value="all">Show All Exams</option>
+                            </select>
+                            <span id="examCount" class="exam-count"></span>
+                        </div>
+                        <p class="info-text">Publish results stage by stage: Prelims → Mains → Final (Max 2 exams per page)</p>
                     </div>
                     
                     <div id="examsList" class="exams-list">
                         <!-- Exams will be populated here -->
+                    </div>
+                    
+                    <div id="pagination" class="pagination">
+                        <!-- Pagination controls will appear here -->
                     </div>
                 </div>
             </div>
