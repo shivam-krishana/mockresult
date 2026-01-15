@@ -76,6 +76,139 @@ window.goToPage = function(page) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
+function createExamCard(exam) {
+    const hasPrelims = exam.prelims && exam.prelims.csat1;
+    const hasMains = exam.mains && exam.mains.papers;
+    const hasInterview = exam.interview && exam.interview.score !== undefined;
+    
+    const prelimsPublished = exam.prelims && exam.prelims.published;
+    const mainsPublished = exam.mains && exam.mains.published;
+    const finalPublished = exam.interview && exam.interview.published;
+    
+    const prelimsPassed = hasPrelims ? FirebaseStorage.isPrelimQualified(exam) : false;
+    const prelimsStatus = prelimsPassed ? 'Qualified for Mains' : 'Not Qualified';
+    const prelimsTotal = hasPrelims ? (exam.prelims.csat1.score + exam.prelims.csat2.score) : 0;
+    
+    let stageInfo = '<div class="stage-progress">';
+    
+    // Prelims Stage
+    stageInfo += `
+        <div class="stage-box ${hasPrelims ? 'complete' : 'incomplete'}">
+            <h4>📝 Stage 1: Prelims</h4>
+            ${hasPrelims ? `
+                <p>Total: ${prelimsTotal} / 200</p>
+                <p><strong>${prelimsStatus}</strong></p>
+                <div class="stage-actions">
+                    ${prelimsPublished
+                        ? `<span class="badge badge-published">Published</span>`
+                        : `<span class="badge badge-unpublished">Not Published</span>
+                           <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="prelims">Publish Prelims</button>`
+                    }
+                </div>
+            ` : '<p class="status-text">Prelims data added</p>'}
+        </div>
+    `;
+    
+    // Mains Stage
+    if (prelimsPublished && prelimsPassed) {
+        if (hasMains) {
+            const mainsStatus = FirebaseStorage.isMainsQualified(exam) ? 'Qualified for Interview' : 'Not Qualified';
+            const mainsTotal = FirebaseStorage.getMainsMeritTotal(exam);
+            const mainsPassed = FirebaseStorage.isMainsQualified(exam);
+            
+            stageInfo += `
+                <div class="stage-box complete">
+                    <h4>📝 Stage 2: Mains</h4>
+                    <p>Merit Papers: ${mainsTotal} / 1750</p>
+                    <p><strong>${mainsStatus}</strong></p>
+                    <div class="stage-actions">
+                        ${mainsPublished
+                            ? `<span class="badge badge-published">Published</span>`
+                            : `<span class="badge badge-unpublished">Not Published</span>
+                               <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="mains">Publish Mains</button>`
+                        }
+                    </div>
+                </div>
+            `;
+        } else {
+            stageInfo += `
+                <div class="stage-box pending">
+                    <h4>📝 Stage 2: Mains</h4>
+                    <p class="status-text">Ready to add Mains data</p>
+                    <button class="btn-small btn-add-mains" data-exam-id="${exam.id}">➕ Add Mains Data</button>
+                </div>
+            `;
+        }
+    } else {
+        stageInfo += `
+            <div class="stage-box locked">
+                <h4>🔒 Stage 2: Mains</h4>
+                <p class="status-text">${!prelimsPublished ? 'Publish Prelims first' : 'Candidate did not qualify Prelims'}</p>
+            </div>
+        `;
+    }
+    
+    // Interview/Final Stage
+    if (mainsPublished && prelimsPassed && hasMains) {
+        const mainsPassed = FirebaseStorage.isMainsQualified(exam);
+        
+        if (mainsPassed) {
+            if (hasInterview) {
+                const finalResult = FirebaseStorage.getFinalResult(exam);
+                
+                stageInfo += `
+                    <div class="stage-box complete">
+                        <h4>📝 Stage 3: Final (Interview)</h4>
+                        <p>Total: ${finalResult.grandTotal} / 2025</p>
+                        <p><strong>${finalResult.status}</strong></p>
+                        <div class="stage-actions">
+                            ${finalPublished
+                                ? `<span class="badge badge-published">Published</span>`
+                                : `<span class="badge badge-unpublished">Not Published</span>
+                                   <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="final">Publish Final</button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            } else {
+                stageInfo += `
+                    <div class="stage-box pending">
+                        <h4>📝 Stage 3: Final (Interview)</h4>
+                        <p class="status-text">Ready to add Interview data</p>
+                        <button class="btn-small btn-add-interview" data-exam-id="${exam.id}">➕ Add Interview Data</button>
+                    </div>
+                `;
+            }
+        } else {
+            stageInfo += `
+                <div class="stage-box locked">
+                    <h4>🔒 Stage 3: Final (Interview)</h4>
+                    <p class="status-text">Candidate did not qualify Mains</p>
+                </div>
+            `;
+        }
+    } else {
+        stageInfo += `
+            <div class="stage-box locked">
+                <h4>🔒 Stage 3: Final (Interview)</h4>
+                <p class="status-text">${!mainsPublished ? 'Publish Mains first' : 'Candidate did not qualify'}</p>
+            </div>
+        `;
+    }
+    
+    stageInfo += '</div>';
+    
+    return `
+        <div class="exam-card">
+            <div class="exam-card-header">
+                <h3>${exam.name}</h3>
+                <button class="btn-small btn-delete" data-exam-id="${exam.id}">Delete Cycle</button>
+            </div>
+            ${stageInfo}
+        </div>
+    `;
+}
+
 document.addEventListener('DOMContentLoaded', async function() {
     // Check if user is admin
     if (!Auth.isLoggedIn() || !Auth.isAdmin()) {
@@ -185,139 +318,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             return;
         }
     });
-    
-    function createExamCard(exam) {
-        const hasPrelims = exam.prelims && exam.prelims.csat1;
-        const hasMains = exam.mains && exam.mains.papers;
-        const hasInterview = exam.interview && exam.interview.score !== undefined;
-        
-        const prelimsPublished = exam.prelims && exam.prelims.published;
-        const mainsPublished = exam.mains && exam.mains.published;
-        const finalPublished = exam.interview && exam.interview.published;
-        
-        const prelimsPassed = hasPrelims ? FirebaseStorage.isPrelimQualified(exam) : false;
-        const prelimsStatus = prelimsPassed ? 'Qualified for Mains' : 'Not Qualified';
-        const prelimsTotal = hasPrelims ? (exam.prelims.csat1.score + exam.prelims.csat2.score) : 0;
-        
-        let stageInfo = '<div class="stage-progress">';
-        
-        // Prelims Stage
-        stageInfo += `
-            <div class="stage-box ${hasPrelims ? 'complete' : 'incomplete'}">
-                <h4>📝 Stage 1: Prelims</h4>
-                ${hasPrelims ? `
-                    <p>Total: ${prelimsTotal} / 200</p>
-                    <p><strong>${prelimsStatus}</strong></p>
-                    <div class="stage-actions">
-                        ${prelimsPublished
-                            ? `<span class="badge badge-published">Published</span>`
-                            : `<span class="badge badge-unpublished">Not Published</span>
-                               <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="prelims">Publish Prelims</button>`
-                        }
-                    </div>
-                ` : '<p class="status-text">Prelims data added</p>'}
-            </div>
-        `;
-        
-        // Mains Stage
-        if (prelimsPublished && prelimsPassed) {
-            if (hasMains) {
-                const mainsStatus = FirebaseStorage.isMainsQualified(exam) ? 'Qualified for Interview' : 'Not Qualified';
-                const mainsTotal = FirebaseStorage.getMainsMeritTotal(exam);
-                const mainsPassed = FirebaseStorage.isMainsQualified(exam);
-                
-                stageInfo += `
-                    <div class="stage-box complete">
-                        <h4>📝 Stage 2: Mains</h4>
-                        <p>Merit Papers: ${mainsTotal} / 1750</p>
-                        <p><strong>${mainsStatus}</strong></p>
-                        <div class="stage-actions">
-                            ${mainsPublished
-                                ? `<span class="badge badge-published">Published</span>`
-                                : `<span class="badge badge-unpublished">Not Published</span>
-                                   <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="mains">Publish Mains</button>`
-                            }
-                        </div>
-                    </div>
-                `;
-            } else {
-                stageInfo += `
-                    <div class="stage-box pending">
-                        <h4>📝 Stage 2: Mains</h4>
-                        <p class="status-text">Ready to add Mains data</p>
-                        <button class="btn-small btn-add-mains" data-exam-id="${exam.id}">➕ Add Mains Data</button>
-                    </div>
-                `;
-            }
-        } else {
-            stageInfo += `
-                <div class="stage-box locked">
-                    <h4>🔒 Stage 2: Mains</h4>
-                    <p class="status-text">${!prelimsPublished ? 'Publish Prelims first' : 'Candidate did not qualify Prelims'}</p>
-                </div>
-            `;
-        }
-        
-        // Interview/Final Stage
-        if (mainsPublished && prelimsPassed && hasMains) {
-            const mainsPassed = FirebaseStorage.isMainsQualified(exam);
-            
-            if (mainsPassed) {
-                if (hasInterview) {
-                    const finalResult = FirebaseStorage.getFinalResult(exam);
-                    
-                    stageInfo += `
-                        <div class="stage-box complete">
-                            <h4>📝 Stage 3: Final (Interview)</h4>
-                            <p>Total: ${finalResult.grandTotal} / 2025</p>
-                            <p><strong>${finalResult.status}</strong></p>
-                            <div class="stage-actions">
-                                ${finalPublished
-                                    ? `<span class="badge badge-published">Published</span>`
-                                    : `<span class="badge badge-unpublished">Not Published</span>
-                                       <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="final">Publish Final</button>`
-                                }
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    stageInfo += `
-                        <div class="stage-box pending">
-                            <h4>📝 Stage 3: Final (Interview)</h4>
-                            <p class="status-text">Ready to add Interview data</p>
-                            <button class="btn-small btn-add-interview" data-exam-id="${exam.id}">➕ Add Interview Data</button>
-                        </div>
-                    `;
-                }
-            } else {
-                stageInfo += `
-                    <div class="stage-box locked">
-                        <h4>🔒 Stage 3: Final (Interview)</h4>
-                        <p class="status-text">Candidate did not qualify Mains</p>
-                    </div>
-                `;
-            }
-        } else {
-            stageInfo += `
-                <div class="stage-box locked">
-                    <h4>🔒 Stage 3: Final (Interview)</h4>
-                    <p class="status-text">${!mainsPublished ? 'Publish Mains first' : 'Candidate did not qualify'}</p>
-                </div>
-            `;
-        }
-        
-        stageInfo += '</div>';
-        
-        return `
-            <div class="exam-card">
-                <div class="exam-card-header">
-                    <h3>${exam.name}</h3>
-                    <button class="btn-small btn-delete" data-exam-id="${exam.id}">Delete Cycle</button>
-                </div>
-                ${stageInfo}
-            </div>
-        `;
-    }
 });
 
 async function openMainsModal(examId) {
