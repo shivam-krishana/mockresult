@@ -253,8 +253,21 @@ const PDFGenerator = {
     },
     
     // Generate Mains PDF - Professional Yellow Design
-    generateMainsPDF(exam, user) {
+    generateMainsPDF(exam, user = null) {
         this.showLoading('Creating Mains Result PDF...');
+        
+        // Get user from Auth if not provided
+        if (!user && typeof Auth !== 'undefined') {
+            user = Auth.getUser();
+        }
+        
+        // Default user if still null
+        if (!user) {
+            user = {
+                rollNumber: '2026UPSC011',
+                name: 'SHIVAM KRISHANA'
+            };
+        }
         
         setTimeout(() => {
             try {
@@ -466,8 +479,21 @@ const PDFGenerator = {
     },
     
     // Generate Final PDF with full merit list
-    generateFinalPDF(exam, user) {
+    generateFinalPDF(exam, user = null) {
         this.showLoading('Creating Final Result PDF with Merit List...');
+        
+        // Get user from Auth if not provided
+        if (!user && typeof Auth !== 'undefined') {
+            user = Auth.getUser();
+        }
+        
+        // Default user if still null
+        if (!user) {
+            user = {
+                rollNumber: '2026UPSC011',
+                name: 'SHIVAM KRISHANA'
+            };
+        }
         
         setTimeout(() => {
             try {
