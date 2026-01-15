@@ -7,6 +7,75 @@ let currentPage = 1;
 const itemsPerPage = 2;
 let allExams = [];
 
+// Global function to load and render exams
+async function loadExams() {
+    try {
+        allExams = await FirebaseStorage.getExams();
+        renderCurrentPage();
+    } catch (error) {
+        console.error('Error loading exams:', error);
+        const examsList = document.getElementById('examsList');
+        if (examsList) {
+            examsList.innerHTML = '<div class="no-results"><p>Error loading exams. Please refresh the page.</p></div>';
+        }
+    }
+}
+
+function renderCurrentPage() {
+    const examsList = document.getElementById('examsList');
+    if (!examsList) return;
+    
+    if (allExams.length === 0) {
+        examsList.innerHTML = '<div class="no-results"><p>No mock exams created yet.</p></div>';
+        document.getElementById('pagination').innerHTML = '';
+        return;
+    }
+    
+    // Calculate pagination
+    const totalPages = Math.ceil(allExams.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const pageExams = allExams.slice(startIndex, endIndex);
+    
+    // Render exams
+    examsList.innerHTML = pageExams.map(exam => createExamCard(exam)).join('');
+    
+    // Render pagination controls
+    renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+    const paginationDiv = document.getElementById('pagination');
+    if (!paginationDiv) return;
+    
+    if (totalPages <= 1) {
+        paginationDiv.innerHTML = '';
+        return;
+    }
+    
+    paginationDiv.innerHTML = `
+        <button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>
+            ← Previous
+        </button>
+        <div class="page-info">
+            Page ${currentPage} of ${totalPages} (${allExams.length} total exams)
+        </div>
+        <button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>
+            Next →
+        </button>
+    `;
+}
+
+// Make function global
+window.goToPage = function(page) {
+    const totalPages = Math.ceil(allExams.length / itemsPerPage);
+    if (page < 1 || page > totalPages) return;
+    currentPage = page;
+    renderCurrentPage();
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
 document.addEventListener('DOMContentLoaded', async function() {
     // Check if user is admin
     if (!Auth.isLoggedIn() || !Auth.isAdmin()) {
@@ -116,67 +185,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             return;
         }
     });
-    
-    async function loadExams() {
-        try {
-            allExams = await FirebaseStorage.getExams();
-            renderCurrentPage();
-        } catch (error) {
-            console.error('Error loading exams:', error);
-            examsList.innerHTML = '<div class="no-results"><p>Error loading exams. Please refresh the page.</p></div>';
-        }
-    }
-    
-    function renderCurrentPage() {
-        if (allExams.length === 0) {
-            examsList.innerHTML = '<div class="no-results"><p>No mock exams created yet.</p></div>';
-            document.getElementById('pagination').innerHTML = '';
-            return;
-        }
-        
-        // Calculate pagination
-        const totalPages = Math.ceil(allExams.length / itemsPerPage);
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        const endIndex = startIndex + itemsPerPage;
-        const pageExams = allExams.slice(startIndex, endIndex);
-        
-        // Render exams
-        examsList.innerHTML = pageExams.map(exam => createExamCard(exam)).join('');
-        
-        // Render pagination controls
-        renderPagination(totalPages);
-    }
-    
-    function renderPagination(totalPages) {
-        const paginationDiv = document.getElementById('pagination');
-        
-        if (totalPages <= 1) {
-            paginationDiv.innerHTML = '';
-            return;
-        }
-        
-        paginationDiv.innerHTML = `
-            <button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>
-                ← Previous
-            </button>
-            <div class="page-info">
-                Page ${currentPage} of ${totalPages} (${allExams.length} total exams)
-            </div>
-            <button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>
-                Next →
-            </button>
-        `;
-    }
-    
-    // Make function global
-    window.goToPage = function(page) {
-        const totalPages = Math.ceil(allExams.length / itemsPerPage);
-        if (page < 1 || page > totalPages) return;
-        currentPage = page;
-        renderCurrentPage();
-        // Scroll to top
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
     
     function createExamCard(exam) {
         const hasPrelims = exam.prelims && exam.prelims.csat1;
