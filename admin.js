@@ -11,15 +11,19 @@ document.addEventListener('DOMContentLoaded', function() {
     const examForm = document.getElementById('examForm');
     const examsList = document.getElementById('examsList');
     
-    // Add default mains papers
-    addMainsPaper('Paper A - Essay', 250, false);
-    addMainsPaper('Paper I - General Studies I', 250, false);
-    addMainsPaper('Paper II - General Studies II', 250, false);
-    addMainsPaper('Paper III - General Studies III', 250, false);
-    addMainsPaper('Paper IV - General Studies IV', 250, false);
-    addMainsPaper('Paper V - Optional Subject Paper 1', 250, false);
-    addMainsPaper('Paper VI - Optional Subject Paper 2', 250, false);
-    addMainsPaper('Language Paper (Qualifying)', 300, true);
+    // Add default mains papers - exactly as per UPSC structure
+    // Qualifying Papers (NOT counted in merit)
+    addMainsPaper('Paper A - Indian Language (Qualifying)', 300, true, 75);
+    addMainsPaper('Paper B - English (Qualifying)', 300, true, 75);
+    
+    // Merit Papers (COUNTED for ranking)
+    addMainsPaper('Paper I - Essay', 250, false);
+    addMainsPaper('Paper II - GS I (History, Society, Geography)', 250, false);
+    addMainsPaper('Paper III - GS II (Polity, Governance, IR)', 250, false);
+    addMainsPaper('Paper IV - GS III (Economy, Science, Security)', 250, false);
+    addMainsPaper('Paper V - GS IV (Ethics, Integrity, Aptitude)', 250, false);
+    addMainsPaper('Paper VI - Philosophy Paper I', 250, false);
+    addMainsPaper('Paper VII - Philosophy Paper II', 250, false);
     
     // Load and display all exams
     loadExams();
@@ -146,8 +150,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                     </div>
                     <div class="detail-item">
-                        <h4>Mains</h4>
-                        <p>Total: ${mainsTotal} / ${exam.mains.papers.filter(p => !p.isQualifying).reduce((sum, p) => sum + p.total, 0)}</p>
+                        <h4>Mains (Merit Papers)</h4>
+                        <p>Total: ${mainsTotal} / 1750</p>
                         <p><strong>${mainsStatus}</strong></p>
                         <div class="publish-controls">
                             ${exam.published && exam.published.mains
@@ -159,8 +163,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                     </div>
                     <div class="detail-item">
-                        <h4>Final (Mains + Interview)</h4>
-                        <p>Total: ${finalResult.total} / 1750</p>
+                        <h4>Final (Written + Interview)</h4>
+                        <p>Total: ${finalResult.total} / 2025</p>
                         <p><strong>${finalResult.passed ? 'Selected' : 'Not Selected'}</strong></p>
                         <div class="publish-controls">
                             ${exam.published && exam.published.final
@@ -181,7 +185,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-function addMainsPaper(defaultName = '', defaultTotal = 250, defaultQualifying = false) {
+function addMainsPaper(defaultName = '', defaultTotal = 250, defaultQualifying = false, defaultQualValue = 0) {
     mainsPaperCount++;
     const paperId = `paper${mainsPaperCount}`;
     const mainsPapersDiv = document.getElementById('mainsPapers');
@@ -205,15 +209,15 @@ function addMainsPaper(defaultName = '', defaultTotal = 250, defaultQualifying =
                 <input type="number" id="mains_${paperId}_total" step="0.01" value="${defaultTotal}" required>
             </div>
             <div class="form-group ${defaultQualifying ? '' : 'hidden'}" id="mains_${paperId}_qual_group">
-                <label>Qualifying Marks</label>
-                <input type="number" id="mains_${paperId}_qual" step="0.01">
+                <label>Qualifying Marks (Minimum 25%)</label>
+                <input type="number" id="mains_${paperId}_qual" step="0.01" value="${defaultQualValue}">
             </div>
         </div>
         <div class="checkbox-group">
             <label>
                 <input type="checkbox" id="mains_${paperId}_isqual" ${defaultQualifying ? 'checked' : ''} 
                        onchange="toggleQualifying('${paperId}')">
-                This is a qualifying paper (not counted in total)
+                This is a qualifying paper (not counted in merit total)
             </label>
         </div>
     `;

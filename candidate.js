@@ -74,8 +74,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <p class="status ${mainsStatus === 'Qualified for Interview' ? 'qualified' : 'not-qualified'}">
                             ${mainsStatus}
                         </p>
-                        <p class="marks">Total: ${ResultCalculator.getMainsTotal(exam.mains)} / 
-                           ${exam.mains.papers.filter(p => !p.isQualifying).reduce((sum, p) => sum + p.total, 0)}</p>
+                        <p class="marks">Merit Papers: ${ResultCalculator.getMainsTotal(exam.mains)} / 1750</p>
                     </div>
                     <a href="mains_result.html?exam=${exam.id}" class="btn-view" target="_blank">
                         View Mains Result
@@ -88,12 +87,11 @@ document.addEventListener('DOMContentLoaded', function() {
             resultLinks += `
                 <div class="result-link-item">
                     <div class="result-info">
-                        <h4>📄 Final Result (Mains + Interview)</h4>
+                        <h4>📄 Final Result (Written + Interview)</h4>
                         <p class="status ${finalResult.passed ? 'qualified' : 'not-qualified'}">
-                            ${finalResult.passed ? 'SELECTED' : 'NOT SELECTED'}
+                            ${finalResult.passed ? 'QUALIFIED' : 'NOT QUALIFIED'}
                         </p>
-                        <p class="marks">Total: ${finalResult.total} / 1750 
-                           ${finalResult.passed ? '(Qualified - Total ≥ 1000)' : '(Required ≥ 1000)'}</p>
+                        <p class="marks">Total: ${finalResult.total} / 2025</p>
                     </div>
                     <a href="final_result.html?exam=${exam.id}" class="btn-view" target="_blank">
                         View Final Result

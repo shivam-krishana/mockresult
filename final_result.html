@@ -15,10 +15,11 @@
             <h3 id="examName"></h3>
             
             <div class="result-content">
-                <div class="intro-text">
-                    <p>Following is the list of candidates who have qualified on the basis of the results of the 
-                    Written Examination and Personality Test (Interview) and have been arranged in the order of merit.</p>
-                </div>
+            <div class="intro-text">
+                <p>Following is the list of candidates who have qualified on the basis of the results of the 
+                Written Examination (1750 marks) and Personality Test (275 marks), arranged in the order of merit.</p>
+                <p><strong>Total Marks: 2025</strong></p>
+            </div>
                 
                 <div id="resultList">
                     <!-- Result will be shown here -->
@@ -98,7 +99,7 @@
                             <tr>
                                 <td><strong>${user.rollNumber}</strong></td>
                                 <td><strong>${user.name}</strong></td>
-                                <td><strong>${finalTotal} / 1750</strong></td>
+                                <td><strong>${finalTotal} / 2025</strong></td>
                             </tr>
                         </tbody>
                     </table>
@@ -115,10 +116,9 @@
                     <h3>RESULT STATUS</h3>
                     <p class="status-message">Roll Number <strong>${user.rollNumber}</strong> - <strong>${user.name}</strong></p>
                     <div class="not-qualified-box">
-                        <h2>NOT SELECTED</h2>
-                        <p>Your Total Score: <strong>${finalTotal} / 1750</strong></p>
-                        <p>Required Score: <strong>1000 or above</strong></p>
-                        <p class="encouragement">Better luck next time. Keep preparing!</p>
+                        <h2>NOT QUALIFIED</h2>
+                        <p>Your Total Score: <strong>${finalTotal} / 2025</strong></p>
+                        <p class="encouragement">Keep preparing! All the best for next attempt.</p>
                     </div>
                 </div>
             `;
@@ -130,9 +130,9 @@
         
         marksBody.innerHTML = `
             <tr>
-                <td>Written Examination (Mains)</td>
+                <td>Written Examination (Merit Papers)</td>
                 <td>${mainsTotal}</td>
-                <td>${mainsMaxTotal}</td>
+                <td>1750</td>
             </tr>
             <tr>
                 <td>Personality Test (Interview)</td>
@@ -142,7 +142,7 @@
             <tr class="total-row">
                 <td><strong>GRAND TOTAL</strong></td>
                 <td><strong>${finalTotal}</strong></td>
-                <td><strong>${mainsMaxTotal + exam.interview.total}</strong></td>
+                <td><strong>2025</strong></td>
             </tr>
         `;
         

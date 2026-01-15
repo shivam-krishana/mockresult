@@ -156,16 +156,16 @@ const ResultCalculator = {
         return this.isMainsPassed(mains) ? 'Qualified for Interview' : 'Not Qualified';
     },
     
-    // Calculate final total (Mains + Interview)
+    // Calculate final total (Mains + Interview) - no minimum required, just for ranking
     getFinalTotal(mains, interview) {
         return this.getMainsTotal(mains) + interview.score;
     },
     
-    // Check if passed final (Mains + Interview >= 1000)
+    // Check if passed final (must pass Prelims and Mains qualifying papers)
+    // No minimum total score required - just for merit ranking
     isFinalPassed(mains, interview) {
         return this.isPrelimsPassed(mains.prelims) && 
-               this.isMainsPassed(mains) && 
-               this.getFinalTotal(mains, interview) >= 1000;
+               this.isMainsPassed(mains);
     },
     
     // Get final result

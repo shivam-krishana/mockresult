@@ -60,7 +60,7 @@
             const exams = [
                 {
                     id: '1',
-                    name: 'Mock Cycle 1 - All Passed',
+                    name: 'Mock Cycle 1 - High Scorer',
                     prelims: {
                         paper1: {
                             name: 'General Studies (CSAT 1)',
@@ -72,19 +72,22 @@
                             name: 'Aptitude (CSAT 2)',
                             score: 105,
                             total: 200,
-                            qualifying: 66
+                            qualifying: 66  // 33% of 200
                         }
                     },
                     mains: {
                         papers: [
-                            { name: 'Paper A - Essay', score: 140, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper I - General Studies I', score: 165, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper II - General Studies II', score: 170, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper III - General Studies III', score: 155, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper IV - General Studies IV', score: 160, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper V - Philosophy Paper 1', score: 145, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper VI - Philosophy Paper 2', score: 150, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Language Paper (Qualifying)', score: 190, total: 300, qualifying: 75, isQualifying: true }
+                            // Qualifying Papers (NOT counted)
+                            { name: 'Paper A - Indian Language (Qualifying)', score: 190, total: 300, qualifying: 75, isQualifying: true },
+                            { name: 'Paper B - English (Qualifying)', score: 185, total: 300, qualifying: 75, isQualifying: true },
+                            // Merit Papers (COUNTED)
+                            { name: 'Paper I - Essay', score: 140, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper II - GS I (History, Society, Geography)', score: 165, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper III - GS II (Polity, Governance, IR)', score: 170, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper IV - GS III (Economy, Science, Security)', score: 155, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper V - GS IV (Ethics, Integrity, Aptitude)', score: 160, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper VI - Philosophy Paper I', score: 145, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper VII - Philosophy Paper II', score: 150, total: 250, qualifying: 0, isQualifying: false }
                         ]
                     },
                     interview: {
@@ -100,7 +103,7 @@
                 },
                 {
                     id: '2',
-                    name: 'Mock Cycle 2 - Failed at Mains',
+                    name: 'Mock Cycle 2 - Failed Qualifying Paper',
                     prelims: {
                         paper1: {
                             name: 'General Studies (CSAT 1)',
@@ -117,14 +120,17 @@
                     },
                     mains: {
                         papers: [
-                            { name: 'Paper A - Essay', score: 115, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper I - General Studies I', score: 125, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper II - General Studies II', score: 130, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper III - General Studies III', score: 120, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper IV - General Studies IV', score: 135, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper V - Philosophy Paper 1', score: 110, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper VI - Philosophy Paper 2', score: 115, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Language Paper (Qualifying)', score: 65, total: 300, qualifying: 75, isQualifying: true }
+                            // Qualifying Papers - One failed (< 25%)
+                            { name: 'Paper A - Indian Language (Qualifying)', score: 65, total: 300, qualifying: 75, isQualifying: true },
+                            { name: 'Paper B - English (Qualifying)', score: 180, total: 300, qualifying: 75, isQualifying: true },
+                            // Merit Papers
+                            { name: 'Paper I - Essay', score: 115, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper II - GS I (History, Society, Geography)', score: 125, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper III - GS II (Polity, Governance, IR)', score: 130, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper IV - GS III (Economy, Science, Security)', score: 120, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper V - GS IV (Ethics, Integrity, Aptitude)', score: 135, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper VI - Philosophy Paper I', score: 110, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper VII - Philosophy Paper II', score: 115, total: 250, qualifying: 0, isQualifying: false }
                         ]
                     },
                     interview: {
@@ -140,7 +146,7 @@
                 },
                 {
                     id: '3',
-                    name: 'Mock Cycle 3 - Passed but Total < 1000',
+                    name: 'Mock Cycle 3 - All Passed',
                     prelims: {
                         paper1: {
                             name: 'General Studies (CSAT 1)',
@@ -157,14 +163,17 @@
                     },
                     mains: {
                         papers: [
-                            { name: 'Paper A - Essay', score: 120, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper I - General Studies I', score: 130, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper II - General Studies II', score: 125, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper III - General Studies III', score: 115, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper IV - General Studies IV', score: 120, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper V - Philosophy Paper 1', score: 110, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Paper VI - Philosophy Paper 2', score: 115, total: 250, qualifying: 0, isQualifying: false },
-                            { name: 'Language Paper (Qualifying)', score: 180, total: 300, qualifying: 75, isQualifying: true }
+                            // Qualifying Papers - Both passed
+                            { name: 'Paper A - Indian Language (Qualifying)', score: 180, total: 300, qualifying: 75, isQualifying: true },
+                            { name: 'Paper B - English (Qualifying)', score: 175, total: 300, qualifying: 75, isQualifying: true },
+                            // Merit Papers
+                            { name: 'Paper I - Essay', score: 120, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper II - GS I (History, Society, Geography)', score: 130, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper III - GS II (Polity, Governance, IR)', score: 125, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper IV - GS III (Economy, Science, Security)', score: 115, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper V - GS IV (Ethics, Integrity, Aptitude)', score: 120, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper VI - Philosophy Paper I', score: 110, total: 250, qualifying: 0, isQualifying: false },
+                            { name: 'Paper VII - Philosophy Paper II', score: 115, total: 250, qualifying: 0, isQualifying: false }
                         ]
                     },
                     interview: {
@@ -191,13 +200,23 @@
             messageDiv.className = 'message success';
             messageDiv.innerHTML = `
                 <strong>✓ Sample data created successfully!</strong><br><br>
-                3 mock exams have been added:<br>
-                1. Mock Cycle 1: All passed (Total: 1265 / 1750)<br>
-                2. Mock Cycle 2: Failed qualifying paper in Mains<br>
-                3. Mock Cycle 3: Passed all but Total < 1000 (965 / 1750)<br><br>
+                3 mock exams have been added:<br><br>
+                <strong>1. Mock Cycle 1:</strong> High Scorer<br>
+                - Merit Papers: 1285/1750<br>
+                - Interview: 180/275<br>
+                - Total: 1465/2025 ✓<br><br>
+                <strong>2. Mock Cycle 2:</strong> Failed Qualifying Paper<br>
+                - Indian Language: 65/300 (Need 75) ✗<br>
+                - DISQUALIFIED<br><br>
+                <strong>3. Mock Cycle 3:</strong> All Passed<br>
+                - Merit Papers: 835/1750<br>
+                - Interview: 130/275<br>
+                - Total: 965/2025 ✓<br><br>
                 <strong>Login Credentials:</strong><br>
                 Roll Number: 2026UPSC011<br>
-                Password: 9469151600
+                Password: 9469151600<br><br>
+                <strong>Note:</strong> CSAT 2 qualifying = 33% (66/200)<br>
+                Mains qualifying papers = 25% (75/300)
             `;
         }
         
