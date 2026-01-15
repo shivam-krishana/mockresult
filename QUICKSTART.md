@@ -2,161 +2,208 @@
 
 ## 🚀 Getting Started
 
-### 1. Clone or Download
-If you haven't already, get the code from the repository.
-
-### 2. Run Local Server
+### 1. Run Local Server
 Open a terminal in the project directory and run:
 ```bash
 python3 -m http.server 8080
 ```
 Or use any other local web server.
 
-### 3. Open in Browser
-Navigate to: `http://localhost:8080`
+### 2. Setup Sample Data
+Navigate to: `http://localhost:8080/setup.html`
+- Click "Create Sample Data" to add 3 mock exams for testing
+- Click "Go to Login"
 
 ---
 
-## 📝 How to Use
-
-### First Time Setup
-1. Go to `http://localhost:8080/setup.html`
-2. Click "Create Sample Data" to add 3 mock exams for testing
-3. Click "Go to Login"
-
-### Login Credentials
+## 📝 Login Credentials
 
 **Candidate Login:**
-- Username: `SHIVAM KRISHANA`
-- Password: `9469151600`
-- Role: `Candidate`
+- **Roll Number**: `2026UPSC011`
+- **Name**: SHIVAM KRISHANA
+- **Password**: `9469151600`
+- **Role**: Select "Candidate"
 
 **Admin Login:**
-- Username: `admin`
-- Password: `9469151600`
-- Role: `Admin`
+- **Username**: `admin`
+- **Password**: `9469151600`
+- **Role**: Select "Admin"
 
 ---
 
 ## 👤 As a Candidate
 
-After logging in as candidate, you can:
+After logging in, you can view published results in three separate formats:
 
-1. **View Published Results**
-   - See all mock exam results in card format
-   - Click any result card to view detailed UPSC-style result page
+### 1. **Prelims Result**
+- Shows CSAT 1 (General Studies) and CSAT 2 (Aptitude) separately
+- Displays individual and total marks
+- Shows qualifying status for each paper
+- **Format**: White background, tabular, printable
+- **Result**: "Qualified for Mains" or "Not Qualified"
 
-2. **Check Performance**
-   - View qualification status for each stage:
-     - Prelims: "Qualified for Mains" or "Not Qualified"
-     - Mains: "Qualified for Interview" or "Not Qualified"
-     - Final: "Qualified" or "Not Qualified"
+### 2. **Mains Result**
+- Shows all written papers with individual marks
+- Distinguishes between:
+  - **Counted Papers**: Included in total (Essay + GS Papers + Optional)
+  - **Qualifying Papers**: Must pass but not counted (Language paper)
+- **Format**: Yellow background, tabular, printable
+- **Result**: "Qualified for Interview" or "Not Qualified"
 
-3. **Download Results**
-   - For passed exams, download PDF certificate
-   - Click "Download Result (PDF)" button in the detailed view
-
-4. **Compare Performance**
-   - View line chart showing score trends across all mock exams
-   - Tracks Prelims, Mains, and Interview scores
+### 3. **Final Result**
+- Shows if selected based on **Mains + Interview Total ≥ 1000**
+- Lists roll number and name if selected
+- Provides detailed marks breakdown
+- **Format**: PDF-style list, downloadable
+- **Result**: "SELECTED" or "NOT SELECTED"
 
 ---
 
 ## 🛠️ As an Admin
 
-After logging in as admin, you can:
-
 ### Create New Mock Exam
-1. Fill in the form with:
-   - **Exam Name** (e.g., "Mock Cycle 4")
-   - **Prelims**: Score & Cutoff
-   - **Mains**: Score & Cutoff (Optional: Philosophy)
-   - **Interview**: Score & Cutoff
-2. Click "Create Exam"
 
-### Manage Exams
-1. **Publish/Unpublish**: Control candidate visibility
-2. **Delete**: Remove unwanted exams
-3. View all exam details and results at a glance
+1. **Exam Name**: e.g., "Mock Cycle 4"
 
----
+2. **Prelims Section**:
+   - Paper 1 (CSAT 1 - General Studies):
+     - Score Obtained
+     - Out of Total (default: 200)
+     - Qualifying Marks
+   - Paper 2 (CSAT 2 - Aptitude):
+     - Score Obtained
+     - Out of Total (default: 200)
+     - Qualifying Marks
 
-## 📊 Understanding Results
+3. **Mains Section** (Pre-filled with standard papers):
+   - Paper A - Essay (250 marks)
+   - Papers I-IV - General Studies (250 marks each)
+   - Papers V-VI - Optional Subject (250 marks each)
+   - Language Paper (300 marks - Qualifying only)
+   
+   For each paper:
+   - Enter Score Obtained
+   - Set Total Marks
+   - Mark if "Qualifying Paper" (not counted in total)
+   - Add/Remove papers as needed
 
-### Qualification Logic
+4. **Interview Section**:
+   - Score Obtained
+   - Out of Total (default: 275)
+   - No qualifying marks (final based on total)
 
-**Prelims Stage:**
-- Pass: Score ≥ Cutoff → "Qualified for Mains"
-- Fail: Score < Cutoff → "Not Qualified"
+5. Click "Create Exam"
 
-**Mains Stage:**
-- Pass: Score ≥ Cutoff → "Qualified for Interview"
-- Fail: Score < Cutoff → "Not Qualified"
+### Publish Results
 
-**Final Result:**
-- Must pass ALL three stages to get "QUALIFIED" status
-- Failing any stage results in "NOT QUALIFIED"
+Admin can publish each stage separately:
+- **Publish Prelims**: Makes prelims result visible to candidate
+- **Publish Mains**: Makes mains result visible to candidate
+- **Publish Final**: Makes final result visible to candidate
 
----
-
-## 🎨 Features
-
-✅ **No Backend Required** - Pure frontend application  
-✅ **Persistent Storage** - Uses browser localStorage  
-✅ **Responsive Design** - Works on mobile and desktop  
-✅ **UPSC-Style UI** - Minimal, professional result pages  
-✅ **PDF Export** - Download passing results  
-✅ **Performance Charts** - Visual progress tracking  
-✅ **Role-Based Access** - Separate admin and candidate portals  
-
----
-
-## 🗂️ Project Structure
-
-```
-mockresult/
-├── index.html          # Login page
-├── admin.html          # Admin dashboard
-├── candidate.html      # Candidate dashboard
-├── setup.html          # Data setup utility
-├── styles.css          # All styling
-├── auth.js            # Authentication logic
-├── storage.js         # Data management utilities
-├── admin.js           # Admin functionality
-├── candidate.js       # Candidate functionality
-└── README.md          # Documentation
-```
+This allows controlled release of results at different stages.
 
 ---
 
-## 💾 Data Management
+## 📊 UPSC Examination Structure
 
-### Clear All Data
-Go to `setup.html` and click "Clear All Data"
+### **Total Marks: 1750**
 
-### Create Sample Data
-Go to `setup.html` and click "Create Sample Data"
+#### Prelims (Qualifying Only - Not counted in final)
+- Paper I: General Studies (200 marks)
+- Paper II: Aptitude/CSAT (200 marks)
+- **Must pass both papers to proceed to Mains**
 
-### Manual Data Entry
-Login as admin and create exams through the form
+#### Mains (Counted Papers: 1475 marks)
+- Essay: 250 marks
+- General Studies I: 250 marks
+- General Studies II: 250 marks
+- General Studies III: 250 marks
+- General Studies IV: 250 marks
+- Optional Subject Paper 1: 250 marks
+- Optional Subject Paper 2: 250 marks
+- **Total Mains: 1475 marks**
+
+**Plus Qualifying Paper** (Not counted):
+- Language Paper: 300 marks (Must pass minimum)
+
+#### Interview (275 marks)
+- Personality Test: 275 marks
+- No qualifying requirement
+
+#### **Final Selection**
+- **Mains (1475) + Interview (275) ≥ 1000**
+- Must have passed Prelims and all Mains qualifying papers
 
 ---
 
-## 🔧 Troubleshooting
+## 🎯 Sample Data Scenarios
 
-### No Results Showing
-- Make sure exams are **published** (admin panel)
-- Check if data exists: Go to `setup.html` and create sample data
+The setup creates 3 scenarios:
 
-### Login Not Working
-- Ensure credentials are typed exactly as shown
-- Username is case-sensitive: `SHIVAM KRISHANA` (all caps)
-- Select the correct role from dropdown
+### Scenario 1: **All Passed - Selected**
+- Prelims: Qualified (125 + 105 = 230/400)
+- Mains: Qualified (1085/1475)
+- Interview: 180/275
+- **Total: 1265/1750 ✓ SELECTED**
 
-### Charts Not Loading
-- Ensure there are published exams
-- Refresh the page
-- Check browser console for errors
+### Scenario 2: **Failed Qualifying Paper**
+- Prelims: Qualified
+- Mains: Failed Language Paper (65 < 75)
+- **Result: NOT QUALIFIED**
+
+### Scenario 3: **Passed All but Total < 1000**
+- Prelims: Qualified
+- Mains: Qualified (835/1475)
+- Interview: 130/275
+- **Total: 965/1750 ✗ NOT SELECTED** (< 1000)
+
+---
+
+## 🎨 Result Page Features
+
+### Prelims Result Page
+✅ Tabular format  
+✅ Shows both CSAT papers separately  
+✅ Qualifying status for each paper  
+✅ Printable (browser print)  
+✅ Clean UPSC-style formatting  
+
+### Mains Result Page
+✅ Yellow background (authentic UPSC style)  
+✅ Distinguishes qualifying vs counted papers  
+✅ Shows which papers contribute to total  
+✅ Detailed qualification status  
+✅ Printable  
+
+### Final Result Page
+✅ PDF list format  
+✅ Shows selected candidates with roll number  
+✅ Downloadable as PDF  
+✅ Detailed marks breakdown  
+✅ Grand total calculation shown  
+
+---
+
+## 🔧 Admin Features
+
+### Flexible Paper Management
+- Add/Remove mains papers dynamically
+- Mark any paper as "Qualifying Only"
+- Set individual totals and qualifying marks
+- Default papers pre-filled for convenience
+
+### Stage-wise Publishing
+- Control visibility of each result stage
+- Publish Prelims → Mains → Final sequentially
+- Unpublish to hide results
+- Delete entire exam cycles
+
+### Result Preview
+- See calculated results immediately
+- View status of all three stages
+- Check qualifying criteria met
+- Total marks calculation displayed
 
 ---
 
@@ -172,64 +219,28 @@ Requires JavaScript enabled and localStorage support.
 
 ---
 
-## 🎯 Demo Scenarios
-
-### Scenario 1: All Passed
-```
-Prelims: 95/90 ✓
-Mains: 875/800 ✓
-Interview: 180/150 ✓
-Result: QUALIFIED 🎉
-```
-
-### Scenario 2: Failed at Mains
-```
-Prelims: 88/85 ✓
-Mains: 750/800 ✗
-Interview: 140/150 ✗
-Result: NOT QUALIFIED
-```
-
-### Scenario 3: Failed at Interview
-```
-Prelims: 92/85 ✓
-Mains: 850/800 ✓
-Interview: 145/150 ✗
-Result: NOT QUALIFIED
-```
-
----
-
 ## 🚨 Important Notes
 
-1. **Data is stored locally** in your browser
-2. **Clearing browser data** will delete all exams
-3. **No real backend** - authentication is client-side only
-4. **For demo purposes only** - not production-ready security
-5. **Logout** when switching between admin and candidate roles
+1. **Roll Number Based Login**: Candidates log in with roll number, not name
+2. **Three Separate Result Pages**: Prelims, Mains, and Final are distinct
+3. **1000 Marks Minimum**: Final selection requires Mains + Interview ≥ 1000
+4. **Qualifying Papers**: Must pass but not counted in total
+5. **Stage-wise Publishing**: Admin controls when each result is visible
+6. **Data Stored Locally**: Browser localStorage (no backend)
 
 ---
 
-## 📧 Support
+## 📧 New Credentials
 
-For issues or questions about this demo:
-- Check the main README.md
-- Review the code comments
-- Inspect browser console for errors
+**Candidate Access:**
+- Roll Number: `2026UPSC011`
+- Name: SHIVAM KRISHANA
+- Password: `9469151600`
 
----
-
-## 🎓 Learning Outcomes
-
-This project demonstrates:
-- Frontend-only web application
-- localStorage for data persistence
-- Role-based UI/UX
-- Chart.js for data visualization
-- html2pdf for document generation
-- Responsive CSS design
-- Client-side routing
+This matches the actual UPSC format where candidates use roll numbers for login.
 
 ---
 
 **Happy Testing! 🚀**
+
+For more details, see `README.md` and `VISUAL_GUIDE.md`.
