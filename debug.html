@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - Check Data</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .section {
+            background: white;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+        }
+        pre {
+            background: #000;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+        .success {
+            color: green;
+            font-weight: bold;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 UPSC Mock Results - Data Debugger</h1>
+    
+    <div class="section">
+        <h2>Current User</h2>
+        <pre id="userData"></pre>
+    </div>
+    
+    <div class="section">
+        <h2>All Exams</h2>
+        <pre id="examsData"></pre>
+    </div>
+    
+    <div class="section">
+        <h2>Quick Actions</h2>
+        <button onclick="testPrelimsLink()">Test Prelims Result Link</button>
+        <button onclick="location.href='candidate.html'">Go to Candidate Dashboard</button>
+        <button onclick="location.href='admin.html'">Go to Admin Dashboard</button>
+        <button onclick="location.href='setup.html'">Go to Setup</button>
+    </div>
+    
+    <div class="section">
+        <h2>Test Results</h2>
+        <div id="testResults"></div>
+    </div>
+    
+    <script src="storage.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        // Display user data
+        const user = Auth.getUser();
+        document.getElementById('userData').textContent = user ? 
+            JSON.stringify(user, null, 2) : 
+            'No user logged in';
+        
+        // Display exams data
+        const exams = Storage.getAllExams();
+        document.getElementById('examsData').textContent = exams.length > 0 ?
+            JSON.stringify(exams, null, 2) :
+            'No exams found';
+        
+        // Test function
+        function testPrelimsLink() {
+            const results = document.getElementById('testResults');
+            results.innerHTML = '<h3>Running Tests...</h3>';
+            
+            let output = '';
+            
+            // Test 1: Check if exams exist
+            if (exams.length === 0) {
+                output += '<p class="error">❌ No exams found! Create an exam first.</p>';
+                results.innerHTML = output;
+                return;
+            }
+            output += '<p class="success">✓ Found ' + exams.length + ' exam(s)</p>';
+            
+            // Test 2: Check first exam structure
+            const exam = exams[0];
+            output += '<p>First exam: <strong>' + exam.name + '</strong></p>';
+            
+            // Test 3: Check if prelims data exists
+            if (!exam.prelims) {
+                output += '<p class="error">❌ No prelims data in exam!</p>';
+                results.innerHTML = output;
+                return;
+            }
+            output += '<p class="success">✓ Prelims data exists</p>';
+            
+            // Test 4: Check if prelims is published
+            if (!exam.published || !exam.published.prelims) {
+                output += '<p class="error">❌ Prelims not published!</p>';
+                results.innerHTML = output;
+                return;
+            }
+            output += '<p class="success">✓ Prelims is published</p>';
+            
+            // Test 5: Check prelims structure
+            if (!exam.prelims.paper1 || !exam.prelims.paper2) {
+                output += '<p class="error">❌ Prelims paper data missing!</p>';
+                output += '<p>Prelims structure: ' + JSON.stringify(exam.prelims) + '</p>';
+                results.innerHTML = output;
+                return;
+            }
+            output += '<p class="success">✓ Prelims papers data exists</p>';
+            output += '<p>Paper 1: ' + exam.prelims.paper1.score + '/' + exam.prelims.paper1.total + '</p>';
+            output += '<p>Paper 2: ' + exam.prelims.paper2.score + '/' + exam.prelims.paper2.total + '</p>';
+            
+            // Test 6: Try to open result page
+            const resultUrl = 'prelims_result.html?exam=' + exam.id;
+            output += '<p class="success">✓ All checks passed!</p>';
+            output += '<p>Result URL: <a href="' + resultUrl + '" target="_blank">' + resultUrl + '</a></p>';
+            output += '<p><button onclick="window.open(\'' + resultUrl + '\', \'_blank\')">Open Prelims Result in New Tab</button></p>';
+            
+            results.innerHTML = output;
+        }
+        
+        // Auto-run test if exams exist
+        if (exams.length > 0) {
+            setTimeout(testPrelimsLink, 500);
+        }
+    </script>
+</body>
+</html>
