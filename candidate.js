@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <p class="marks">Total: ${ResultCalculator.getPrelimsTotal(exam.prelims)} / 
                            ${exam.prelims.paper1.total + exam.prelims.paper2.total}</p>
                     </div>
-                    <a href="prelims_result.html?exam=${exam.id}" class="btn-view" target="_blank">
+                    <a href="prelims_result.html?exam=${exam.id}" class="btn-view">
                         View Prelims Result
                     </a>
                 </div>
@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         </p>
                         <p class="marks">Merit Papers: ${ResultCalculator.getMainsTotal(exam.mains)} / 1750</p>
                     </div>
-                    <a href="mains_result.html?exam=${exam.id}" class="btn-view" target="_blank">
+                    <a href="mains_result.html?exam=${exam.id}" class="btn-view">
                         View Mains Result
                     </a>
                 </div>
@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         </p>
                         <p class="marks">Total: ${finalResult.total} / 2025</p>
                     </div>
-                    <a href="final_result.html?exam=${exam.id}" class="btn-view" target="_blank">
+                    <a href="final_result.html?exam=${exam.id}" class="btn-view">
                         View Final Result
                     </a>
                 </div>
