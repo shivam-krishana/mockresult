@@ -20,19 +20,21 @@
         
         <div class="main-content">
             <div class="content-wrapper">
-                <div class="section">
+                <!-- Create New Exam Section -->
+                <div class="section" id="createExamSection">
                     <div class="section-header">
-                        <h2>Create New Mock Exam</h2>
+                        <h2>Create New Mock Exam Cycle</h2>
+                        <p class="info-text">Start by creating an exam and entering Prelims data only</p>
                     </div>
                     
-                    <form id="examForm" class="exam-form">
+                    <form id="prelimsForm" class="exam-form">
                         <div class="form-group">
-                            <label for="examName">Exam Name</label>
-                            <input type="text" id="examName" placeholder="e.g., Mock Cycle 3" required>
+                            <label for="examName">Exam Name / Cycle</label>
+                            <input type="text" id="examName" placeholder="e.g., Mock Cycle 4" required>
                         </div>
                         
                         <div class="exam-section">
-                            <h3>Prelims</h3>
+                            <h3>Prelims - Civil Services (Preliminary) Examination</h3>
                             <div class="paper-group">
                                 <h4>Paper 1 (CSAT 1 - General Studies)</h4>
                                 <div class="form-row">
@@ -69,43 +71,72 @@
                             </div>
                         </div>
                         
-                        <div class="exam-section">
-                            <h3>Mains Examination</h3>
-                            <p class="info-text">
-                                <strong>Total: 2025 marks</strong> (1750 merit papers + 275 interview)<br>
-                                <strong>Qualifying Papers:</strong> Paper A (Indian Language) & Paper B (English) - Must score 25% minimum, NOT counted in merit<br>
-                                <strong>Merit Papers:</strong> Essay (250) + GS I-IV (1000) + Optional (500) = 1750 marks
-                            </p>
-                            <div id="mainsPapers">
-                                <!-- Papers will be added dynamically -->
-                            </div>
-                            <button type="button" onclick="addMainsPaper()" class="btn-secondary">+ Add Custom Paper</button>
-                        </div>
-                        
-                        <div class="exam-section">
-                            <h3>Interview (Personality Test)</h3>
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label>Score Obtained</label>
-                                    <input type="number" id="interview_score" step="0.01" required>
-                                </div>
-                                <div class="form-group">
-                                    <label>Out of Total</label>
-                                    <input type="number" id="interview_total" step="0.01" value="275" required>
-                                </div>
-                            </div>
-                            <p class="info-text">Note: No qualifying marks for interview. Marks added to Written Total for final merit list.</p>
-                        </div>
-                        
                         <div class="form-actions">
-                            <button type="submit" class="btn-primary">Create Exam</button>
+                            <button type="submit" class="btn-primary">Create Exam (Prelims Only)</button>
                         </div>
                     </form>
                 </div>
                 
+                <!-- Edit Mains Modal -->
+                <div id="mainsModal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2>Add Mains Data for <span id="mainsExamName"></span></h2>
+                            <button class="close-modal" onclick="closeMainsModal()">&times;</button>
+                        </div>
+                        <form id="mainsForm" class="exam-form">
+                            <input type="hidden" id="mainsExamId">
+                            <div class="exam-section">
+                                <h3>Mains Examination (Written Test)</h3>
+                                <p class="info-text">Enter scores for all 9 papers (2 qualifying + 7 merit papers)</p>
+                                <div id="mainsPapers">
+                                    <!-- Papers will be added dynamically -->
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">Save Mains Data</button>
+                                <button type="button" onclick="closeMainsModal()" class="btn-secondary">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Edit Interview Modal -->
+                <div id="interviewModal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2>Add Interview Data for <span id="interviewExamName"></span></h2>
+                            <button class="close-modal" onclick="closeInterviewModal()">&times;</button>
+                        </div>
+                        <form id="interviewForm" class="exam-form">
+                            <input type="hidden" id="interviewExamId">
+                            <div class="exam-section">
+                                <h3>Interview (Personality Test)</h3>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Score Obtained</label>
+                                        <input type="number" id="interview_score" step="0.01" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Out of Total</label>
+                                        <input type="number" id="interview_total" step="0.01" value="275" required>
+                                    </div>
+                                </div>
+                                <p class="info-text">Note: No qualifying marks for interview. Marks added to Written Total for final merit list.</p>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">Save Interview Data</button>
+                                <button type="button" onclick="closeInterviewModal()" class="btn-secondary">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Manage Exams Section -->
                 <div class="section">
                     <div class="section-header">
-                        <h2>Manage Mock Exams</h2>
+                        <h2>Manage Mock Exam Cycles</h2>
+                        <p class="info-text">Publish results stage by stage: Prelims → Mains → Final</p>
                     </div>
                     
                     <div id="examsList" class="exams-list">

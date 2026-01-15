@@ -1,5 +1,6 @@
 // Admin dashboard logic
 let mainsPaperCount = 0;
+let currentExamForEdit = null;
 
 document.addEventListener('DOMContentLoaded', function() {
     // Check if user is admin
@@ -8,45 +9,56 @@ document.addEventListener('DOMContentLoaded', function() {
         return;
     }
     
-    const examForm = document.getElementById('examForm');
+    const prelimsForm = document.getElementById('prelimsForm');
+    const mainsForm = document.getElementById('mainsForm');
+    const interviewForm = document.getElementById('interviewForm');
     const examsList = document.getElementById('examsList');
-    
-    // Add default mains papers - exactly as per UPSC structure
-    // Qualifying Papers (NOT counted in merit)
-    addMainsPaper('Paper A - Indian Language (Qualifying)', 300, true, 75);
-    addMainsPaper('Paper B - English (Qualifying)', 300, true, 75);
-    
-    // Merit Papers (COUNTED for ranking)
-    addMainsPaper('Paper I - Essay', 250, false);
-    addMainsPaper('Paper II - GS I (History, Society, Geography)', 250, false);
-    addMainsPaper('Paper III - GS II (Polity, Governance, IR)', 250, false);
-    addMainsPaper('Paper IV - GS III (Economy, Science, Security)', 250, false);
-    addMainsPaper('Paper V - GS IV (Ethics, Integrity, Aptitude)', 250, false);
-    addMainsPaper('Paper VI - Philosophy Paper I', 250, false);
-    addMainsPaper('Paper VII - Philosophy Paper II', 250, false);
     
     // Load and display all exams
     loadExams();
     
-    // Handle exam creation
-    examForm.addEventListener('submit', function(e) {
+    // Handle Prelims form submission (Create New Exam)
+    prelimsForm.addEventListener('submit', function(e) {
         e.preventDefault();
         
-        // Collect prelims data
-        const prelims = {
-            paper1: {
-                name: 'General Studies (CSAT 1)',
-                score: parseFloat(document.getElementById('prelims_p1_score').value),
-                total: parseFloat(document.getElementById('prelims_p1_total').value),
-                qualifying: parseFloat(document.getElementById('prelims_p1_qual').value)
+        const examData = {
+            name: document.getElementById('examName').value.trim(),
+            stage: 'prelims', // Current stage of data entry
+            prelims: {
+                paper1: {
+                    name: 'General Studies (CSAT 1)',
+                    score: parseFloat(document.getElementById('prelims_p1_score').value),
+                    total: parseFloat(document.getElementById('prelims_p1_total').value),
+                    qualifying: parseFloat(document.getElementById('prelims_p1_qual').value)
+                },
+                paper2: {
+                    name: 'Aptitude (CSAT 2)',
+                    score: parseFloat(document.getElementById('prelims_p2_score').value),
+                    total: parseFloat(document.getElementById('prelims_p2_total').value),
+                    qualifying: parseFloat(document.getElementById('prelims_p2_qual').value)
+                }
             },
-            paper2: {
-                name: 'Aptitude (CSAT 2)',
-                score: parseFloat(document.getElementById('prelims_p2_score').value),
-                total: parseFloat(document.getElementById('prelims_p2_total').value),
-                qualifying: parseFloat(document.getElementById('prelims_p2_qual').value)
-            }
+            mains: null,  // Will be added later
+            interview: null  // Will be added later
         };
+        
+        // Save exam
+        Storage.addExam(examData);
+        
+        // Reset form
+        prelimsForm.reset();
+        
+        // Reload exams list
+        loadExams();
+        
+        alert('Exam created with Prelims data! Publish Prelims result, then you can add Mains data.');
+    });
+    
+    // Handle Mains form submission
+    mainsForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const examId = document.getElementById('mainsExamId').value;
         
         // Collect mains data
         const mainsPapers = [];
@@ -65,30 +77,46 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
         
-        const examData = {
-            name: document.getElementById('examName').value.trim(),
-            prelims: prelims,
-            mains: {
-                papers: mainsPapers,
-                prelims: prelims // Store prelims reference for calculations
-            },
-            interview: {
-                score: parseFloat(document.getElementById('interview_score').value),
-                total: parseFloat(document.getElementById('interview_total').value)
-            }
+        // Get exam
+        const exam = Storage.getAllExams().find(e => e.id === examId);
+        
+        // Update exam with mains data
+        exam.mains = {
+            papers: mainsPapers,
+            prelims: exam.prelims
         };
+        exam.stage = 'mains';
         
-        // Save exam
-        Storage.addExam(examData);
+        Storage.updateExam(examId, exam);
         
-        // Reset form
-        examForm.reset();
-        
-        // Reload exams list
+        closeMainsModal();
         loadExams();
         
-        // Show success message
-        alert('Mock exam created successfully!');
+        alert('Mains data added! Publish Mains result, then you can add Interview data.');
+    });
+    
+    // Handle Interview form submission
+    interviewForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const examId = document.getElementById('interviewExamId').value;
+        
+        const interviewData = {
+            score: parseFloat(document.getElementById('interview_score').value),
+            total: parseFloat(document.getElementById('interview_total').value)
+        };
+        
+        // Get exam and update
+        const exam = Storage.getAllExams().find(e => e.id === examId);
+        exam.interview = interviewData;
+        exam.stage = 'complete';
+        
+        Storage.updateExam(examId, exam);
+        
+        closeInterviewModal();
+        loadExams();
+        
+        alert('Interview data added! You can now publish the Final result.');
     });
     
     function loadExams() {
@@ -104,7 +132,12 @@ document.addEventListener('DOMContentLoaded', function() {
         
         examsList.innerHTML = exams.map(exam => createExamCard(exam)).join('');
         
-        // Add event listeners for action buttons
+        // Add event listeners
+        addEventListeners();
+    }
+    
+    function addEventListeners() {
+        // Publish/Unpublish buttons
         document.querySelectorAll('.btn-publish, .btn-unpublish').forEach(btn => {
             btn.addEventListener('click', function() {
                 const examId = this.dataset.examId;
@@ -114,79 +147,214 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
         
+        // Delete button
         document.querySelectorAll('.btn-delete').forEach(btn => {
             btn.addEventListener('click', function() {
                 const examId = this.dataset.examId;
-                if (confirm('Are you sure you want to delete this exam?')) {
+                if (confirm('Are you sure you want to delete this entire exam cycle?')) {
                     Storage.deleteExam(examId);
                     loadExams();
                 }
             });
         });
+        
+        // Add Mains button
+        document.querySelectorAll('.btn-add-mains').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const examId = this.dataset.examId;
+                openMainsModal(examId);
+            });
+        });
+        
+        // Add Interview button
+        document.querySelectorAll('.btn-add-interview').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const examId = this.dataset.examId;
+                openInterviewModal(examId);
+            });
+        });
     }
     
     function createExamCard(exam) {
-        const prelimsStatus = ResultCalculator.getPrelimsStatus(exam.prelims);
-        const mainsStatus = ResultCalculator.getMainsStatus(exam.mains);
-        const finalResult = ResultCalculator.getFinalResult(exam);
-        const prelimsTotal = ResultCalculator.getPrelimsTotal(exam.prelims);
-        const mainsTotal = ResultCalculator.getMainsTotal(exam.mains);
+        const hasPrelims = exam.prelims !== null;
+        const hasMains = exam.mains !== null;
+        const hasInterview = exam.interview !== null;
+        
+        const prelimsPublished = exam.published && exam.published.prelims;
+        const mainsPublished = exam.published && exam.published.mains;
+        const finalPublished = exam.published && exam.published.final;
+        
+        const prelimsPassed = hasPrelims ? ResultCalculator.isPrelimsPassed(exam.prelims) : false;
+        const prelimsStatus = hasPrelims ? ResultCalculator.getPrelimsStatus(exam.prelims) : 'Not Added';
+        const prelimsTotal = hasPrelims ? ResultCalculator.getPrelimsTotal(exam.prelims) : 0;
+        
+        let stageInfo = '<div class="stage-progress">';
+        
+        // Prelims Stage
+        stageInfo += `
+            <div class="stage-box ${hasPrelims ? 'complete' : 'incomplete'}">
+                <h4>📝 Stage 1: Prelims</h4>
+                ${hasPrelims ? `
+                    <p>Total: ${prelimsTotal} / 400</p>
+                    <p><strong>${prelimsStatus}</strong></p>
+                    <div class="stage-actions">
+                        ${prelimsPublished
+                            ? `<span class="badge badge-published">Published</span>
+                               <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="prelims">Unpublish</button>`
+                            : `<span class="badge badge-unpublished">Not Published</span>
+                               <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="prelims">Publish Prelims</button>`
+                        }
+                    </div>
+                ` : '<p class="status-text">Prelims data added</p>'}
+            </div>
+        `;
+        
+        // Mains Stage
+        if (prelimsPublished && prelimsPassed) {
+            if (hasMains) {
+                const mainsStatus = ResultCalculator.getMainsStatus(exam.mains);
+                const mainsTotal = ResultCalculator.getMainsTotal(exam.mains);
+                const mainsPassed = ResultCalculator.isMainsPassed(exam.mains);
+                
+                stageInfo += `
+                    <div class="stage-box complete">
+                        <h4>📝 Stage 2: Mains</h4>
+                        <p>Merit Papers: ${mainsTotal} / 1750</p>
+                        <p><strong>${mainsStatus}</strong></p>
+                        <div class="stage-actions">
+                            ${mainsPublished
+                                ? `<span class="badge badge-published">Published</span>
+                                   <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="mains">Unpublish</button>`
+                                : `<span class="badge badge-unpublished">Not Published</span>
+                                   <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="mains">Publish Mains</button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            } else {
+                stageInfo += `
+                    <div class="stage-box pending">
+                        <h4>📝 Stage 2: Mains</h4>
+                        <p class="status-text">Ready to add Mains data</p>
+                        <button class="btn-small btn-add-mains" data-exam-id="${exam.id}">➕ Add Mains Data</button>
+                    </div>
+                `;
+            }
+        } else {
+            stageInfo += `
+                <div class="stage-box locked">
+                    <h4>🔒 Stage 2: Mains</h4>
+                    <p class="status-text">${!prelimsPublished ? 'Publish Prelims first' : 'Candidate did not qualify Prelims'}</p>
+                </div>
+            `;
+        }
+        
+        // Interview/Final Stage
+        if (mainsPublished && prelimsPassed && hasMains) {
+            const mainsPassed = ResultCalculator.isMainsPassed(exam.mains);
+            
+            if (mainsPassed) {
+                if (hasInterview) {
+                    const finalResult = ResultCalculator.getFinalResult(exam);
+                    
+                    stageInfo += `
+                        <div class="stage-box complete">
+                            <h4>📝 Stage 3: Final (Interview)</h4>
+                            <p>Total: ${finalResult.total} / 2025</p>
+                            <p><strong>${finalResult.passed ? 'Qualified' : 'Not Qualified'}</strong></p>
+                            <div class="stage-actions">
+                                ${finalPublished
+                                    ? `<span class="badge badge-published">Published</span>
+                                       <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="final">Unpublish</button>`
+                                    : `<span class="badge badge-unpublished">Not Published</span>
+                                       <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="final">Publish Final</button>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    stageInfo += `
+                        <div class="stage-box pending">
+                            <h4>📝 Stage 3: Final (Interview)</h4>
+                            <p class="status-text">Ready to add Interview data</p>
+                            <button class="btn-small btn-add-interview" data-exam-id="${exam.id}">➕ Add Interview Data</button>
+                        </div>
+                    `;
+                }
+            } else {
+                stageInfo += `
+                    <div class="stage-box locked">
+                        <h4>🔒 Stage 3: Final (Interview)</h4>
+                        <p class="status-text">Candidate did not qualify Mains</p>
+                    </div>
+                `;
+            }
+        } else {
+            stageInfo += `
+                <div class="stage-box locked">
+                    <h4>🔒 Stage 3: Final (Interview)</h4>
+                    <p class="status-text">${!mainsPublished ? 'Publish Mains first' : 'Candidate did not qualify'}</p>
+                </div>
+            `;
+        }
+        
+        stageInfo += '</div>';
         
         return `
             <div class="exam-card">
                 <div class="exam-card-header">
                     <h3>${exam.name}</h3>
+                    <button class="btn-small btn-delete" data-exam-id="${exam.id}">Delete Cycle</button>
                 </div>
-                
-                <div class="exam-details">
-                    <div class="detail-item">
-                        <h4>Prelims</h4>
-                        <p>Total: ${prelimsTotal} / ${exam.prelims.paper1.total + exam.prelims.paper2.total}</p>
-                        <p><strong>${prelimsStatus}</strong></p>
-                        <div class="publish-controls">
-                            ${exam.published && exam.published.prelims
-                                ? `<span class="badge badge-published">Prelims Published</span>
-                                   <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="prelims">Unpublish</button>`
-                                : `<span class="badge badge-unpublished">Prelims Unpublished</span>
-                                   <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="prelims">Publish</button>`
-                            }
-                        </div>
-                    </div>
-                    <div class="detail-item">
-                        <h4>Mains (Merit Papers)</h4>
-                        <p>Total: ${mainsTotal} / 1750</p>
-                        <p><strong>${mainsStatus}</strong></p>
-                        <div class="publish-controls">
-                            ${exam.published && exam.published.mains
-                                ? `<span class="badge badge-published">Mains Published</span>
-                                   <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="mains">Unpublish</button>`
-                                : `<span class="badge badge-unpublished">Mains Unpublished</span>
-                                   <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="mains">Publish</button>`
-                            }
-                        </div>
-                    </div>
-                    <div class="detail-item">
-                        <h4>Final (Written + Interview)</h4>
-                        <p>Total: ${finalResult.total} / 2025</p>
-                        <p><strong>${finalResult.passed ? 'Selected' : 'Not Selected'}</strong></p>
-                        <div class="publish-controls">
-                            ${exam.published && exam.published.final
-                                ? `<span class="badge badge-published">Final Published</span>
-                                   <button class="btn-small btn-unpublish" data-exam-id="${exam.id}" data-stage="final">Unpublish</button>`
-                                : `<span class="badge badge-unpublished">Final Unpublished</span>
-                                   <button class="btn-small btn-publish" data-exam-id="${exam.id}" data-stage="final">Publish</button>`
-                            }
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="exam-actions">
-                    <button class="btn-small btn-delete" data-exam-id="${exam.id}">Delete Exam</button>
-                </div>
+                ${stageInfo}
             </div>
         `;
     }
 });
+
+function openMainsModal(examId) {
+    const exam = Storage.getAllExams().find(e => e.id === examId);
+    
+    document.getElementById('mainsExamName').textContent = exam.name;
+    document.getElementById('mainsExamId').value = examId;
+    
+    // Clear and populate mains papers
+    const mainsPapersDiv = document.getElementById('mainsPapers');
+    mainsPapersDiv.innerHTML = '';
+    mainsPaperCount = 0;
+    
+    // Add default 9 papers
+    addMainsPaper('Paper A - Indian Language (Qualifying)', 300, true, 75);
+    addMainsPaper('Paper B - English (Qualifying)', 300, true, 75);
+    addMainsPaper('Paper I - Essay', 250, false);
+    addMainsPaper('Paper II - GS I (History, Society, Geography)', 250, false);
+    addMainsPaper('Paper III - GS II (Polity, Governance, IR)', 250, false);
+    addMainsPaper('Paper IV - GS III (Economy, Science, Security)', 250, false);
+    addMainsPaper('Paper V - GS IV (Ethics, Integrity, Aptitude)', 250, false);
+    addMainsPaper('Paper VI - Philosophy Paper I', 250, false);
+    addMainsPaper('Paper VII - Philosophy Paper II', 250, false);
+    
+    document.getElementById('mainsModal').style.display = 'block';
+}
+
+function closeMainsModal() {
+    document.getElementById('mainsModal').style.display = 'none';
+    document.getElementById('mainsForm').reset();
+}
+
+function openInterviewModal(examId) {
+    const exam = Storage.getAllExams().find(e => e.id === examId);
+    
+    document.getElementById('interviewExamName').textContent = exam.name;
+    document.getElementById('interviewExamId').value = examId;
+    
+    document.getElementById('interviewModal').style.display = 'block';
+}
+
+function closeInterviewModal() {
+    document.getElementById('interviewModal').style.display = 'none';
+    document.getElementById('interviewForm').reset();
+}
 
 function addMainsPaper(defaultName = '', defaultTotal = 250, defaultQualifying = false, defaultQualValue = 0) {
     mainsPaperCount++;
@@ -197,55 +365,29 @@ function addMainsPaper(defaultName = '', defaultTotal = 250, defaultQualifying =
     paperDiv.className = 'paper-group mains-paper-item';
     paperDiv.dataset.paperId = paperId;
     
-    // Only show qualifying checkbox for custom papers (not the default 9)
-    const showQualifyingCheckbox = !defaultName || mainsPaperCount > 9;
-    
     paperDiv.innerHTML = `
         <div class="paper-header">
-            <input type="text" id="mains_${paperId}_name" value="${defaultName}" placeholder="Paper Name" required class="paper-name-input" ${defaultName ? 'readonly' : ''}>
-            ${!defaultName ? '<button type="button" onclick="removeMainsPaper(this)" class="btn-remove">Remove</button>' : ''}
+            <strong>${defaultName}</strong>
         </div>
+        <input type="hidden" id="mains_${paperId}_name" value="${defaultName}">
+        <input type="hidden" id="mains_${paperId}_total" value="${defaultTotal}">
+        <input type="hidden" id="mains_${paperId}_isqual" value="${defaultQualifying}">
+        ${defaultQualifying ? `<input type="hidden" id="mains_${paperId}_qual" value="${defaultQualValue}">` : ''}
+        
         <div class="form-row">
             <div class="form-group">
-                <label>Score Obtained</label>
-                <input type="number" id="mains_${paperId}_score" step="0.01" required>
-            </div>
-            <div class="form-group">
-                <label>Out of Total</label>
-                <input type="number" id="mains_${paperId}_total" step="0.01" value="${defaultTotal}" required ${defaultName ? 'readonly' : ''}>
-            </div>
-            <div class="form-group ${defaultQualifying ? '' : 'hidden'}" id="mains_${paperId}_qual_group">
-                <label>Qualifying Marks (Minimum 25%)</label>
-                <input type="number" id="mains_${paperId}_qual" step="0.01" value="${defaultQualValue}" ${defaultQualifying ? '' : 'readonly'}>
+                <label>Score Obtained (out of ${defaultTotal})</label>
+                <input type="number" id="mains_${paperId}_score" step="0.01" max="${defaultTotal}" required>
             </div>
         </div>
-        ${showQualifyingCheckbox ? `
-        <div class="checkbox-group">
-            <label>
-                <input type="checkbox" id="mains_${paperId}_isqual" ${defaultQualifying ? 'checked' : ''} 
-                       onchange="toggleQualifying('${paperId}')">
-                This is a qualifying paper (not counted in merit total)
-            </label>
-        </div>` : `
-        <input type="hidden" id="mains_${paperId}_isqual" ${defaultQualifying ? 'checked' : ''} value="${defaultQualifying}">
-        `}
     `;
     
     mainsPapersDiv.appendChild(paperDiv);
 }
 
-function removeMainsPaper(button) {
-    button.closest('.mains-paper-item').remove();
-}
-
-function toggleQualifying(paperId) {
-    const checkbox = document.getElementById(`mains_${paperId}_isqual`);
-    const qualGroup = document.getElementById(`mains_${paperId}_qual_group`);
-    
-    if (checkbox.checked) {
-        qualGroup.classList.remove('hidden');
-    } else {
-        qualGroup.classList.add('hidden');
-        document.getElementById(`mains_${paperId}_qual`).value = '';
+// Close modals when clicking outside
+window.onclick = function(event) {
+    if (event.target.className === 'modal') {
+        event.target.style.display = 'none';
     }
-}
+};
